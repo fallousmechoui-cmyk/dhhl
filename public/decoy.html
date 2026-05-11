@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PAKKT — International Express Delivery</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        brand: {
+          yellow: '#FCD307',
+          red: '#C8102E',
+          dark: '#1a1a1a',
+          warm: '#2d2319',
+        },
+        surface: {
+          50: '#fefcf3',
+          100: '#fdf6dc',
+          200: '#faedb8',
+        }
+      },
+      fontFamily: {
+        sans: ['"DM Sans"', 'system-ui', 'sans-serif'],
+        display: ['"Space Grotesk"', 'system-ui', 'sans-serif'],
+        mono: ['"IBM Plex Mono"', 'monospace'],
+      }
+    }
+  }
+}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  html { scroll-behavior: smooth; }
+  body { font-family: 'DM Sans', system-ui, sans-serif; }
+  * { -webkit-font-smoothing: antialiased; }
+  .stripe-accent {
+    background: repeating-linear-gradient(-55deg, transparent, transparent 8px, rgba(200,16,46,0.06) 8px, rgba(200,16,46,0.06) 16px);
+  }
+  .hero-angle::after {
+    content: ''; position: absolute; bottom: -2px; left: 0; right: 0; height: 80px;
+    background: #fff; clip-path: polygon(0 100%, 100% 0, 100% 100%);
+  }
+  [dir="rtl"] .hero-angle::after { clip-path: polygon(0 0, 0 100%, 100% 100%); }
+  .track-input:focus { box-shadow: 0 0 0 3px rgba(252, 211, 7, 0.4); }
+  .svc-card { transition: box-shadow 0.25s ease, transform 0.25s ease; }
+  .svc-card:hover { box-shadow: 0 12px 40px rgba(0,0,0,0.08); transform: translateY(-3px); }
+  .route-dash { stroke-dasharray: 6 4; animation: dash 20s linear infinite; }
+  @keyframes dash { to { stroke-dashoffset: -200; } }
+  .stat-bar { position: relative; }
+  .stat-bar::after {
+    content: ''; position: absolute; bottom: 0; left: 0; width: 40px; height: 3px;
+    background: #C8102E; border-radius: 2px;
+  }
+  [dir="rtl"] .stat-bar::after { left: auto; right: 0; }
+  .reveal { opacity: 0; transform: translateY(20px); transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.25, 1, 0.5, 1); }
+  .reveal.shown { opacity: 1; transform: none; }
+  .ribbon { background: linear-gradient(135deg, #C8102E 0%, #a00d24 100%); }
+  .tape-pattern {
+    background: repeating-linear-gradient(90deg, #FCD307 0px, #FCD307 20px, #1a1a1a 20px, #1a1a1a 24px);
+    height: 6px;
+  }
+  .nav-scrolled { background: rgba(255,255,255,0.97); box-shadow: 0 1px 12px rgba(0,0,0,0.06); }
+  /* Language dropdown */
+  .lang-dropdown { position: relative; }
+  .lang-dropdown-btn { cursor: pointer; display: flex; align-items: center; gap: 4px; }
+  .lang-dropdown-menu {
+    display: none; position: absolute; top: 100%; right: 0; background: #1a1a1a; border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 6px; padding: 4px 0; min-width: 160px; z-index: 100; max-height: 300px; overflow-y: auto;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  }
+  [dir="rtl"] .lang-dropdown-menu { right: auto; left: 0; }
+  .lang-dropdown-menu.open { display: block; }
+  .lang-dropdown-menu a {
+    display: block; padding: 6px 14px; color: rgba(255,255,255,0.6); font-size: 12px; text-decoration: none;
+    transition: all 0.15s;
+  }
+  .lang-dropdown-menu a:hover { background: rgba(255,255,255,0.05); color: #FCD307; }
+  .lang-dropdown-menu a.active { color: #FCD307; font-weight: 600; }
+</style>
+</head>
+
+<body class="bg-white text-brand-dark">
+
+<!-- TOP BAR -->
+<div class="bg-brand-dark text-white">
+  <div class="max-w-7xl mx-auto px-6 flex items-center justify-between h-9 text-[11px] tracking-wide">
+    <div class="flex items-center gap-5">
+      <span class="text-white/50" data-i18n="needHelp">Need help?</span>
+      <a href="#" class="text-white/70 hover:text-brand-yellow transition-colors">+44 (0) 20 7946 0958</a>
+      <a href="#" class="hidden sm:inline text-white/70 hover:text-brand-yellow transition-colors">support@pakkt.com</a>
+    </div>
+    <div class="lang-dropdown">
+      <button class="lang-dropdown-btn text-white/50 hover:text-white transition-colors" onclick="toggleLangMenu()">
+        <span id="currentLangLabel">EN</span>
+        <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19.5 8.25l-7.5 7.5-7.5-7.5"/></svg>
+      </button>
+      <div id="langMenu" class="lang-dropdown-menu"></div>
+    </div>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav id="mainNav" class="sticky top-0 z-40 bg-white border-b border-gray-100 transition-all duration-200">
+  <div class="max-w-7xl mx-auto px-6 flex items-center justify-between h-16">
+    <a href="#" class="flex items-center gap-0">
+      <div class="flex items-center">
+        <div class="bg-brand-red px-2.5 py-1 -skew-x-6"><span class="font-display font-bold text-xl text-white skew-x-6 inline-block tracking-tight">PAKKT</span></div>
+        <div class="w-2 h-9 bg-brand-yellow -skew-x-6 -ml-[1px]"></div>
+      </div>
+    </a>
+    <div class="hidden lg:flex items-center gap-7 text-[14px] font-medium">
+      <a href="#services" class="text-brand-dark/70 hover:text-brand-red transition-colors" data-i18n="navServices">Services</a>
+      <a href="#network" class="text-brand-dark/70 hover:text-brand-red transition-colors" data-i18n="navNetwork">Network</a>
+      <a href="#business" class="text-brand-dark/70 hover:text-brand-red transition-colors" data-i18n="navBusiness">Business</a>
+      <a href="#sustainability" class="text-brand-dark/70 hover:text-brand-red transition-colors" data-i18n="navSustainability">Sustainability</a>
+      <a href="#" class="text-brand-dark/70 hover:text-brand-red transition-colors" data-i18n="navCareers">Careers</a>
+    </div>
+    <div class="flex items-center gap-3">
+      <a href="#" class="hidden sm:inline-flex items-center gap-2 text-[13px] font-medium text-brand-dark/70 hover:text-brand-red transition-colors">
+        <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/></svg>
+        <span data-i18n="myAccount">My Account</span>
+      </a>
+      <a href="#track" class="inline-flex items-center gap-2 bg-brand-red hover:bg-red-700 text-white text-[13px] font-semibold px-5 py-2.5 rounded transition-colors">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+        <span data-i18n="track">Track</span>
+      </a>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="relative bg-brand-yellow hero-angle overflow-hidden">
+  <div class="absolute top-0 right-0 w-[600px] h-[600px] opacity-[0.07]" style="background: radial-gradient(circle at 70% 30%, #C8102E 0%, transparent 60%);"></div>
+  <div class="absolute bottom-20 right-12 w-96 h-96 opacity-[0.04]">
+    <svg viewBox="0 0 200 200" fill="none"><circle cx="100" cy="100" r="98" stroke="#C8102E" stroke-width="1"/><circle cx="100" cy="100" r="70" stroke="#C8102E" stroke-width="0.5"/><circle cx="100" cy="100" r="42" stroke="#C8102E" stroke-width="0.5"/></svg>
+  </div>
+  <div class="relative max-w-7xl mx-auto px-6 pt-16 pb-32 lg:pt-24 lg:pb-40">
+    <div class="grid lg:grid-cols-2 gap-12 items-center">
+      <div>
+        <div class="inline-block bg-brand-dark/10 rounded-full px-4 py-1.5 text-[12px] font-medium text-brand-dark/70 mb-6" data-i18n="heroBadge">Now in 192 countries — same-day available in 45 cities</div>
+        <h1 class="font-display text-4xl sm:text-5xl lg:text-[3.4rem] font-bold leading-[1.08] tracking-tight text-brand-dark mb-6">
+          <span data-i18n="heroLine1">Your parcel.</span><br>
+          <span data-i18n="heroLine2">Anywhere on earth.</span><br>
+          <span class="text-brand-red" data-i18n="heroLine3">Unbelievably fast.</span>
+        </h1>
+        <p class="text-brand-dark/60 text-lg max-w-md leading-relaxed mb-10" data-i18n="heroSub">International express delivery with real-time tracking, customs clearance, and a delivery promise we actually keep.</p>
+        <div class="flex flex-wrap gap-3">
+          <a href="#quote" class="inline-flex items-center gap-2 bg-brand-red hover:bg-red-700 text-white font-semibold px-7 py-3.5 rounded text-[15px] transition-colors shadow-lg shadow-brand-red/20">
+            <span data-i18n="getQuote">Get a quote</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/></svg>
+          </a>
+          <a href="#services" class="inline-flex items-center gap-2 bg-brand-dark/10 hover:bg-brand-dark/15 text-brand-dark font-semibold px-7 py-3.5 rounded text-[15px] transition-colors">
+            <span data-i18n="ourServices">Our services</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Tracking widget -->
+      <div id="track" class="bg-white rounded-2xl shadow-2xl shadow-black/8 p-8 lg:p-10">
+        <h2 class="font-display font-bold text-xl mb-1" data-i18n="trackTitle">Track your shipment</h2>
+        <p class="text-sm text-brand-dark/40 mb-6" data-i18n="trackSub">Enter up to 10 tracking numbers, one per line.</p>
+        <div class="space-y-3">
+          <textarea rows="3" data-i18n-placeholder="trackPlaceholder" placeholder="e.g. PKT-4829-1057-3842&#10;PKT-9201-4478-2910" class="track-input w-full bg-gray-50 border border-gray-200 rounded-lg px-4 py-3 text-[14px] placeholder-gray-300 resize-none focus:outline-none focus:border-brand-yellow transition-all"></textarea>
+          <button class="w-full bg-brand-red hover:bg-red-700 text-white font-semibold py-3.5 rounded-lg text-[14px] transition-colors flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/><path d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/></svg>
+            <span data-i18n="trackBtn">Track shipment</span>
+          </button>
+        </div>
+        <div class="mt-6 pt-5 border-t border-gray-100 flex items-center gap-4 text-[12px] text-brand-dark/40">
+          <span class="flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-green-500" fill="currentColor" viewBox="0 0 20 20"><circle cx="10" cy="10" r="5"/></svg>
+            <span data-i18n="sysOp">All systems operational</span>
+          </span>
+          <span>|</span>
+          <span data-i18n="lastUpdated">Last updated 2 min ago</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TRUST BAR -->
+<section class="bg-white border-b border-gray-100">
+  <div class="max-w-7xl mx-auto px-6 py-10">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-8">
+      <div class="stat-bar pb-4">
+        <div class="font-display text-3xl font-bold text-brand-dark" data-i18n="stat1Num">2.1M</div>
+        <div class="text-[13px] text-brand-dark/40 mt-1" data-i18n="stat1Label">Parcels delivered daily</div>
+      </div>
+      <div class="stat-bar pb-4">
+        <div class="font-display text-3xl font-bold text-brand-dark" data-i18n="stat2Num">192</div>
+        <div class="text-[13px] text-brand-dark/40 mt-1" data-i18n="stat2Label">Countries & territories</div>
+      </div>
+      <div class="stat-bar pb-4">
+        <div class="font-display text-3xl font-bold text-brand-dark" data-i18n="stat3Num">99.6%</div>
+        <div class="text-[13px] text-brand-dark/40 mt-1" data-i18n="stat3Label">On-time delivery rate</div>
+      </div>
+      <div class="stat-bar pb-4">
+        <div class="font-display text-3xl font-bold text-brand-dark" data-i18n="stat4Num">48K</div>
+        <div class="text-[13px] text-brand-dark/40 mt-1" data-i18n="stat4Label">Team members worldwide</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SERVICES -->
+<section id="services" class="bg-gray-50 stripe-accent">
+  <div class="max-w-7xl mx-auto px-6 py-24">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-14 reveal">
+      <div>
+        <span class="text-[11px] font-mono font-medium text-brand-red tracking-widest uppercase" data-i18n="navServices">Services</span>
+        <h2 class="font-display text-3xl sm:text-4xl font-bold tracking-tight mt-2" data-i18n="svcHeading">Ship it your way</h2>
+      </div>
+      <p class="text-brand-dark/50 max-w-sm text-[15px]" data-i18n="svcSub">From documents to freight — timed delivery options with full visibility at every checkpoint.</p>
+    </div>
+    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-5 reveal">
+      <!-- Express -->
+      <div class="svc-card bg-white rounded-xl p-8 border border-gray-100 relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-20 h-20 bg-brand-yellow/10 rounded-bl-[40px]"></div>
+        <div class="w-12 h-12 rounded-lg bg-brand-red/10 flex items-center justify-center mb-5">
+          <svg class="w-6 h-6 text-brand-red" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"/></svg>
+        </div>
+        <div class="flex items-center gap-2 mb-2">
+          <h3 class="font-display font-bold text-lg" data-i18n="svcExpressTitle">PAKKT Express</h3>
+          <span class="bg-brand-red text-white text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wide" data-i18n="svcFastest">Fastest</span>
+        </div>
+        <p class="text-[14px] text-brand-dark/50 leading-relaxed mb-5" data-i18n="svcExpressDesc">Door-to-door international delivery. Time-definite, customs-cleared, with a money-back guarantee.</p>
+        <div class="flex flex-wrap gap-2 mb-5">
+          <span class="text-[11px] bg-gray-100 text-brand-dark/50 px-2.5 py-1 rounded-full" data-i18n="svcExpress1">1–3 business days</span>
+          <span class="text-[11px] bg-gray-100 text-brand-dark/50 px-2.5 py-1 rounded-full" data-i18n="svcExpress2">Up to 70 kg</span>
+          <span class="text-[11px] bg-gray-100 text-brand-dark/50 px-2.5 py-1 rounded-full" data-i18n="svcExpress3">Full tracking</span>
+        </div>
+        <a href="#" class="text-brand-red font-semibold text-[13px] inline-flex items-center gap-1 hover:gap-2 transition-all"><span data-i18n="learnMore">Learn more</span> <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/></svg></a>
+      </div>
+      <!-- Economy -->
+      <div class="svc-card bg-white rounded-xl p-8 border border-gray-100 relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-20 h-20 bg-brand-yellow/10 rounded-bl-[40px]"></div>
+        <div class="w-12 h-12 rounded-lg bg-brand-yellow/20 flex items-center justify-center mb-5">
+          <svg class="w-6 h-6 text-brand-dark/70" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 00-10.026 0 1.106 1.106 0 00-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12"/></svg>
+        </div>
+        <h3 class="font-display font-bold text-lg mb-2" data-i18n="svcEconTitle">PAKKT Economy</h3>
+        <p class="text-[14px] text-brand-dark/50 leading-relaxed mb-5" data-i18n="svcEconDesc">Cost-effective international shipping for less urgent shipments. Same reliability, gentler on the budget.</p>
+        <div class="flex flex-wrap gap-2 mb-5">
+          <span class="text-[11px] bg-gray-100 text-brand-dark/50 px-2.5 py-1 rounded-full" data-i18n="svcEcon1">4–8 business days</span>
+          <span class="text-[11px] bg-gray-100 text-brand-dark/50 px-2.5 py-1 rounded-full" data-i18n="svcEcon2">Up to 300 kg</span>
+          <span class="text-[11px] bg-gray-100 text-brand-dark/50 px-2.5 py-1 rounded-full" data-i18n="svcEcon3">Checkpoint tracking</span>
+        </div>
+        <a href="#" class="text-brand-red font-semibold text-[13px] inline-flex items-center gap-1 hover:gap-2 transition-all"><span data-i18n="learnMore">Learn more</span> <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/></svg></a>
+      </div>
+      <!-- Freight -->
+      <div class="svc-card bg-white rounded-xl p-8 border border-gray-100 relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-20 h-20 bg-brand-yellow/10 rounded-bl-[40px]"></div>
+        <div class="w-12 h-12 rounded-lg bg-brand-red/10 flex items-center justify-center mb-5">
+          <svg class="w-6 h-6 text-brand-red" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5a17.92 17.92 0 01-8.716-2.247m0 0A9.015 9.015 0 003 12c0-1.605.42-3.113 1.157-4.418"/></svg>
+        </div>
+        <h3 class="font-display font-bold text-lg mb-2" data-i18n="svcFreightTitle">PAKKT Freight</h3>
+        <p class="text-[14px] text-brand-dark/50 leading-relaxed mb-5" data-i18n="svcFreightDesc">Ocean, air, and road freight solutions for palletized cargo. FCL, LCL, project logistics — all managed.</p>
+        <div class="flex flex-wrap gap-2 mb-5">
+          <span class="text-[11px] bg-gray-100 text-brand-dark/50 px-2.5 py-1 rounded-full" data-i18n="svcFreight1">Air / Sea / Road</span>
+          <span class="text-[11px] bg-gray-100 text-brand-dark/50 px-2.5 py-1 rounded-full" data-i18n="svcFreight2">No weight limit</span>
+          <span class="text-[11px] bg-gray-100 text-brand-dark/50 px-2.5 py-1 rounded-full" data-i18n="svcFreight3">Customs brokerage</span>
+        </div>
+        <a href="#" class="text-brand-red font-semibold text-[13px] inline-flex items-center gap-1 hover:gap-2 transition-all"><span data-i18n="learnMore">Learn more</span> <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/></svg></a>
+      </div>
+      <!-- Same Day -->
+      <div class="svc-card bg-white rounded-xl p-8 border border-gray-100 relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-20 h-20 bg-brand-yellow/10 rounded-bl-[40px]"></div>
+        <div class="w-12 h-12 rounded-lg bg-brand-yellow/20 flex items-center justify-center mb-5">
+          <svg class="w-6 h-6 text-brand-dark/70" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </div>
+        <div class="flex items-center gap-2 mb-2">
+          <h3 class="font-display font-bold text-lg" data-i18n="svcSameDayTitle">Same Day</h3>
+          <span class="bg-brand-yellow text-brand-dark text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wide" data-i18n="svc45Cities">45 cities</span>
+        </div>
+        <p class="text-[14px] text-brand-dark/50 leading-relaxed mb-5" data-i18n="svcSameDayDesc">Metro-area pickup and delivery within hours. Real-time courier tracking and proof of delivery on completion.</p>
+        <div class="flex flex-wrap gap-2 mb-5">
+          <span class="text-[11px] bg-gray-100 text-brand-dark/50 px-2.5 py-1 rounded-full" data-i18n="svcSameDay1">2–6 hours</span>
+          <span class="text-[11px] bg-gray-100 text-brand-dark/50 px-2.5 py-1 rounded-full" data-i18n="svcSameDay2">Up to 30 kg</span>
+          <span class="text-[11px] bg-gray-100 text-brand-dark/50 px-2.5 py-1 rounded-full" data-i18n="svcSameDay3">Live GPS</span>
+        </div>
+        <a href="#" class="text-brand-red font-semibold text-[13px] inline-flex items-center gap-1 hover:gap-2 transition-all"><span data-i18n="learnMore">Learn more</span> <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/></svg></a>
+      </div>
+      <!-- Warehousing -->
+      <div class="svc-card bg-white rounded-xl p-8 border border-gray-100 relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-20 h-20 bg-brand-yellow/10 rounded-bl-[40px]"></div>
+        <div class="w-12 h-12 rounded-lg bg-brand-red/10 flex items-center justify-center mb-5">
+          <svg class="w-6 h-6 text-brand-red" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M13.5 21v-7.5a.75.75 0 01.75-.75h3a.75.75 0 01.75.75V21m-4.5 0H2.36m11.14 0H18m0 0h3.64m-1.39 0V9.349m-16.5 11.65V9.35m0 0a3.001 3.001 0 003.75-.615A2.993 2.993 0 009.75 9.75c.896 0 1.7-.393 2.25-1.016a2.993 2.993 0 002.25 1.016c.896 0 1.7-.393 2.25-1.016a3.001 3.001 0 003.75.614m-16.5 0a3.004 3.004 0 01-.621-4.72L4.318 3.44A1.5 1.5 0 015.378 3h13.243a1.5 1.5 0 011.06.44l1.19 1.189a3 3 0 01-.621 4.72m-13.5 8.65h3.75a.75.75 0 00.75-.75V13.5a.75.75 0 00-.75-.75H6.75a.75.75 0 00-.75.75v3.15c0 .415.336.75.75.75z"/></svg>
+        </div>
+        <h3 class="font-display font-bold text-lg mb-2" data-i18n="svcSupplyTitle">Supply Chain</h3>
+        <p class="text-[14px] text-brand-dark/50 leading-relaxed mb-5" data-i18n="svcSupplyDesc">Fulfilment centres, inventory management, and returns processing. Plug into your e-commerce stack via API.</p>
+        <div class="flex flex-wrap gap-2 mb-5">
+          <span class="text-[11px] bg-gray-100 text-brand-dark/50 px-2.5 py-1 rounded-full" data-i18n="svcSupply1">68 fulfilment hubs</span>
+          <span class="text-[11px] bg-gray-100 text-brand-dark/50 px-2.5 py-1 rounded-full" data-i18n="svcSupply2">REST API</span>
+          <span class="text-[11px] bg-gray-100 text-brand-dark/50 px-2.5 py-1 rounded-full" data-i18n="svcSupply3">Returns portal</span>
+        </div>
+        <a href="#" class="text-brand-red font-semibold text-[13px] inline-flex items-center gap-1 hover:gap-2 transition-all"><span data-i18n="learnMore">Learn more</span> <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/></svg></a>
+      </div>
+      <!-- Medical -->
+      <div class="svc-card bg-white rounded-xl p-8 border border-gray-100 relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-20 h-20 bg-brand-yellow/10 rounded-bl-[40px]"></div>
+        <div class="w-12 h-12 rounded-lg bg-brand-yellow/20 flex items-center justify-center mb-5">
+          <svg class="w-6 h-6 text-brand-dark/70" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M9.75 3.104v5.714a2.25 2.25 0 01-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 014.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0112 15a9.065 9.065 0 00-6.23.693L5 14.5m14.8.8l1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0112 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5"/></svg>
+        </div>
+        <h3 class="font-display font-bold text-lg mb-2" data-i18n="svcMedTitle">Medical &amp; Sensitive</h3>
+        <p class="text-[14px] text-brand-dark/50 leading-relaxed mb-5" data-i18n="svcMedDesc">Temperature-controlled logistics for pharma, diagnostics, and perishables. GDP-compliant throughout the chain.</p>
+        <div class="flex flex-wrap gap-2 mb-5">
+          <span class="text-[11px] bg-gray-100 text-brand-dark/50 px-2.5 py-1 rounded-full" data-i18n="svcMed1">2–8°C / 15–25°C</span>
+          <span class="text-[11px] bg-gray-100 text-brand-dark/50 px-2.5 py-1 rounded-full" data-i18n="svcMed2">GDP certified</span>
+          <span class="text-[11px] bg-gray-100 text-brand-dark/50 px-2.5 py-1 rounded-full" data-i18n="svcMed3">Chain of custody</span>
+        </div>
+        <a href="#" class="text-brand-red font-semibold text-[13px] inline-flex items-center gap-1 hover:gap-2 transition-all"><span data-i18n="learnMore">Learn more</span> <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/></svg></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- YELLOW TAPE DIVIDER -->
+<div class="tape-pattern"></div>
+
+<!-- HOW IT WORKS -->
+<section class="bg-white">
+  <div class="max-w-7xl mx-auto px-6 py-24">
+    <div class="text-center mb-16 reveal">
+      <span class="text-[11px] font-mono font-medium text-brand-red tracking-widest uppercase" data-i18n="howLabel">How it works</span>
+      <h2 class="font-display text-3xl sm:text-4xl font-bold tracking-tight mt-2" data-i18n="howHeading">Ship in three steps</h2>
+    </div>
+    <div class="grid md:grid-cols-3 gap-8 reveal">
+      <div class="text-center">
+        <div class="w-14 h-14 rounded-full bg-brand-yellow flex items-center justify-center mx-auto mb-5"><span class="font-display font-bold text-xl text-brand-dark">1</span></div>
+        <h3 class="font-display font-semibold text-lg mb-2" data-i18n="step1Title">Book online</h3>
+        <p class="text-[14px] text-brand-dark/50 leading-relaxed max-w-xs mx-auto" data-i18n="step1Desc">Enter pickup and delivery addresses, package dimensions, and choose your speed. Instant price — no hidden fees.</p>
+      </div>
+      <div class="text-center relative">
+        <div class="hidden md:block absolute top-7 -left-4 w-8 border-t-2 border-dashed border-gray-200"></div>
+        <div class="hidden md:block absolute top-7 -right-4 w-8 border-t-2 border-dashed border-gray-200"></div>
+        <div class="w-14 h-14 rounded-full bg-brand-yellow flex items-center justify-center mx-auto mb-5"><span class="font-display font-bold text-xl text-brand-dark">2</span></div>
+        <h3 class="font-display font-semibold text-lg mb-2" data-i18n="step2Title">We collect</h3>
+        <p class="text-[14px] text-brand-dark/50 leading-relaxed max-w-xs mx-auto" data-i18n="step2Desc">Our courier picks up from your door — or drop off at 12,000+ PAKKT Points across Europe and Asia-Pacific.</p>
+      </div>
+      <div class="text-center">
+        <div class="w-14 h-14 rounded-full bg-brand-red flex items-center justify-center mx-auto mb-5"><span class="font-display font-bold text-xl text-white">3</span></div>
+        <h3 class="font-display font-semibold text-lg mb-2" data-i18n="step3Title">Delivered</h3>
+        <p class="text-[14px] text-brand-dark/50 leading-relaxed max-w-xs mx-auto" data-i18n="step3Desc">Real-time updates at every scan point. Photo proof of delivery. Recipient can reschedule or redirect in-flight.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- NETWORK -->
+<section id="network" class="ribbon text-white">
+  <div class="max-w-7xl mx-auto px-6 py-24">
+    <div class="grid lg:grid-cols-2 gap-16 items-center">
+      <div class="reveal">
+        <span class="text-[11px] font-mono font-medium text-brand-yellow tracking-widest uppercase" data-i18n="netLabel">Global network</span>
+        <h2 class="font-display text-3xl sm:text-4xl font-bold tracking-tight mt-2 mb-6" data-i18n="netHeading">Built for the long haul</h2>
+        <p class="text-white/70 text-[15px] leading-relaxed mb-10 max-w-md" data-i18n="netDesc">14 aviation hubs, 620+ ground depots, and a purpose-built customs clearance platform that processes declarations in under 90 seconds.</p>
+        <div class="grid grid-cols-2 gap-6">
+          <div><div class="font-display text-2xl font-bold text-brand-yellow">14</div><div class="text-[13px] text-white/50 mt-0.5" data-i18n="netStat1">Aviation gateways</div></div>
+          <div><div class="font-display text-2xl font-bold text-brand-yellow">620+</div><div class="text-[13px] text-white/50 mt-0.5" data-i18n="netStat2">Depots &amp; hubs</div></div>
+          <div><div class="font-display text-2xl font-bold text-brand-yellow">12K</div><div class="text-[13px] text-white/50 mt-0.5" data-i18n="netStat3">PAKKT Points</div></div>
+          <div><div class="font-display text-2xl font-bold text-brand-yellow">90s</div><div class="text-[13px] text-white/50 mt-0.5" data-i18n="netStat4">Avg. customs clearance</div></div>
+        </div>
+      </div>
+      <div class="reveal">
+        <div class="bg-white/5 rounded-2xl p-8 border border-white/10">
+          <svg viewBox="0 0 500 280" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full">
+            <rect x="0" y="0" width="500" height="280" rx="12" fill="none"/>
+            <ellipse cx="240" cy="100" rx="35" ry="28" fill="rgba(252,211,7,0.08)" stroke="rgba(252,211,7,0.15)" stroke-width="0.5"/>
+            <ellipse cx="370" cy="110" rx="50" ry="35" fill="rgba(252,211,7,0.06)" stroke="rgba(252,211,7,0.1)" stroke-width="0.5"/>
+            <ellipse cx="100" cy="130" rx="40" ry="45" fill="rgba(252,211,7,0.06)" stroke="rgba(252,211,7,0.1)" stroke-width="0.5"/>
+            <ellipse cx="245" cy="180" rx="25" ry="35" fill="rgba(252,211,7,0.04)" stroke="rgba(252,211,7,0.08)" stroke-width="0.5"/>
+            <path d="M 105 120 Q 170 60 235 95" stroke="rgba(252,211,7,0.4)" stroke-width="1" fill="none" class="route-dash"/>
+            <path d="M 245 100 Q 310 70 365 105" stroke="rgba(252,211,7,0.4)" stroke-width="1" fill="none" class="route-dash"/>
+            <path d="M 100 140 Q 80 200 245 185" stroke="rgba(252,211,7,0.2)" stroke-width="0.75" fill="none" class="route-dash"/>
+            <path d="M 370 115 Q 420 180 430 200" stroke="rgba(252,211,7,0.2)" stroke-width="0.75" fill="none" class="route-dash"/>
+            <path d="M 240 105 Q 240 140 243 175" stroke="rgba(252,211,7,0.25)" stroke-width="0.75" fill="none" class="route-dash"/>
+            <circle cx="240" cy="95" r="4" fill="#FCD307"/><text x="240" y="85" text-anchor="middle" fill="rgba(255,255,255,0.6)" font-size="8" font-family="'IBM Plex Mono',monospace">LHR</text>
+            <circle cx="105" cy="120" r="3" fill="#FCD307" opacity="0.8"/><text x="105" y="112" text-anchor="middle" fill="rgba(255,255,255,0.5)" font-size="7" font-family="'IBM Plex Mono',monospace">JFK</text>
+            <circle cx="365" cy="105" r="3" fill="#FCD307" opacity="0.8"/><text x="365" y="97" text-anchor="middle" fill="rgba(255,255,255,0.5)" font-size="7" font-family="'IBM Plex Mono',monospace">HKG</text>
+            <circle cx="250" cy="93" r="2.5" fill="#FCD307" opacity="0.6"/>
+            <circle cx="340" cy="130" r="2.5" fill="#FCD307" opacity="0.6"/><text x="340" y="143" text-anchor="middle" fill="rgba(255,255,255,0.4)" font-size="7" font-family="'IBM Plex Mono',monospace">DXB</text>
+            <circle cx="390" cy="115" r="2.5" fill="#FCD307" opacity="0.6"/>
+            <circle cx="430" cy="200" r="2.5" fill="#FCD307" opacity="0.5"/><text x="430" y="213" text-anchor="middle" fill="rgba(255,255,255,0.4)" font-size="7" font-family="'IBM Plex Mono',monospace">SYD</text>
+            <circle cx="85" cy="145" r="2" fill="#FCD307" opacity="0.5"/>
+            <circle cx="245" cy="180" r="2" fill="#FCD307" opacity="0.5"/>
+            <circle cx="380" cy="90" r="2" fill="#FCD307" opacity="0.5"/>
+            <circle cx="20" cy="260" r="3" fill="#FCD307"/><text x="28" y="263" fill="rgba(255,255,255,0.4)" font-size="8" font-family="'IBM Plex Mono',monospace">Aviation hub</text>
+            <line x1="100" y1="260" x2="125" y2="260" stroke="rgba(252,211,7,0.4)" stroke-width="1" stroke-dasharray="4 3"/><text x="130" y="263" fill="rgba(255,255,255,0.4)" font-size="8" font-family="'IBM Plex Mono',monospace">Primary route</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- BUSINESS -->
+<section id="business" class="bg-white">
+  <div class="max-w-7xl mx-auto px-6 py-24">
+    <div class="grid lg:grid-cols-2 gap-16 items-center">
+      <div class="reveal">
+        <span class="text-[11px] font-mono font-medium text-brand-red tracking-widest uppercase" data-i18n="bizLabel">For business</span>
+        <h2 class="font-display text-3xl sm:text-4xl font-bold tracking-tight mt-2 mb-6" data-i18n="bizHeading">Shipping at the scale your business demands</h2>
+        <p class="text-brand-dark/50 text-[15px] leading-relaxed mb-8" data-i18n="bizDesc">Dedicated account management, volume pricing, customs pre-clearance, and a developer API that integrates in an afternoon. From 50 parcels a month to 50,000.</p>
+        <div class="space-y-4 mb-10">
+          <div class="flex items-start gap-3">
+            <div class="w-5 h-5 rounded-full bg-brand-yellow flex items-center justify-center flex-shrink-0 mt-0.5"><svg class="w-3 h-3 text-brand-dark" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path d="M4.5 12.75l6 6 9-13.5"/></svg></div>
+            <div><div class="font-semibold text-[14px]" data-i18n="bizFeat1Title">Negotiated rates</div><div class="text-[13px] text-brand-dark/40" data-i18n="bizFeat1Desc">Volume-based pricing with quarterly rate reviews and no minimum commitment.</div></div>
+          </div>
+          <div class="flex items-start gap-3">
+            <div class="w-5 h-5 rounded-full bg-brand-yellow flex items-center justify-center flex-shrink-0 mt-0.5"><svg class="w-3 h-3 text-brand-dark" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path d="M4.5 12.75l6 6 9-13.5"/></svg></div>
+            <div><div class="font-semibold text-[14px]" data-i18n="bizFeat2Title">REST &amp; webhook API</div><div class="text-[13px] text-brand-dark/40" data-i18n="bizFeat2Desc">Label generation, rate calculation, tracking events — all programmatic. SDKs for Node, Python, PHP.</div></div>
+          </div>
+          <div class="flex items-start gap-3">
+            <div class="w-5 h-5 rounded-full bg-brand-yellow flex items-center justify-center flex-shrink-0 mt-0.5"><svg class="w-3 h-3 text-brand-dark" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path d="M4.5 12.75l6 6 9-13.5"/></svg></div>
+            <div><div class="font-semibold text-[14px]" data-i18n="bizFeat3Title">Branded tracking page</div><div class="text-[13px] text-brand-dark/40" data-i18n="bizFeat3Desc">Your logo, your domain, your colours. Every delivery touchpoint feels like yours.</div></div>
+          </div>
+          <div class="flex items-start gap-3">
+            <div class="w-5 h-5 rounded-full bg-brand-yellow flex items-center justify-center flex-shrink-0 mt-0.5"><svg class="w-3 h-3 text-brand-dark" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path d="M4.5 12.75l6 6 9-13.5"/></svg></div>
+            <div><div class="font-semibold text-[14px]" data-i18n="bizFeat4Title">Customs &amp; compliance</div><div class="text-[13px] text-brand-dark/40" data-i18n="bizFeat4Desc">Pre-clearance, HS code classification, duty estimation, and electronic trade documents.</div></div>
+          </div>
+        </div>
+        <a href="#" class="inline-flex items-center gap-2 bg-brand-dark hover:bg-brand-dark/90 text-white font-semibold px-7 py-3.5 rounded text-[14px] transition-colors">
+          <span data-i18n="bizCta">Open a business account</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/></svg>
+        </a>
+      </div>
+      <div class="reveal">
+        <div class="bg-brand-dark rounded-2xl overflow-hidden shadow-xl">
+          <div class="flex items-center gap-2 px-5 py-3.5 bg-black/20 border-b border-white/5">
+            <div class="flex gap-1.5"><div class="w-2.5 h-2.5 rounded-full bg-white/10"></div><div class="w-2.5 h-2.5 rounded-full bg-white/10"></div><div class="w-2.5 h-2.5 rounded-full bg-white/10"></div></div>
+            <span class="text-[11px] text-white/30 font-mono ml-2">create-shipment.js</span>
+          </div>
+          <pre class="p-6 text-[13px] leading-6 overflow-x-auto font-mono"><code><span class="text-white/30">// Create a shipment in 4 lines</span>
+<span class="text-red-400">const</span> <span class="text-white">pakkt</span> <span class="text-white/50">=</span> <span class="text-yellow-300">require</span><span class="text-white/50">(</span><span class="text-green-400">'@pakkt/sdk'</span><span class="text-white/50">);</span>
+
+<span class="text-red-400">const</span> <span class="text-white">shipment</span> <span class="text-white/50">=</span> <span class="text-red-400">await</span> <span class="text-white">pakkt</span><span class="text-white/50">.</span><span class="text-yellow-300">shipments</span><span class="text-white/50">.</span><span class="text-yellow-300">create</span><span class="text-white/50">({</span>
+  <span class="text-white/60">service</span><span class="text-white/50">:</span> <span class="text-green-400">'express'</span><span class="text-white/50">,</span>
+  <span class="text-white/60">from</span><span class="text-white/50">:</span> <span class="text-white/50">{</span> <span class="text-white/60">postcode</span><span class="text-white/50">:</span> <span class="text-green-400">'EC2R 8AH'</span><span class="text-white/50">,</span> <span class="text-white/60">country</span><span class="text-white/50">:</span> <span class="text-green-400">'GB'</span> <span class="text-white/50">},</span>
+  <span class="text-white/60">to</span><span class="text-white/50">:</span>   <span class="text-white/50">{</span> <span class="text-white/60">postcode</span><span class="text-white/50">:</span> <span class="text-green-400">'10001'</span><span class="text-white/50">,</span>    <span class="text-white/60">country</span><span class="text-white/50">:</span> <span class="text-green-400">'US'</span> <span class="text-white/50">},</span>
+  <span class="text-white/60">parcels</span><span class="text-white/50">:</span> <span class="text-white/50">[{</span> <span class="text-white/60">weight</span><span class="text-white/50">:</span> <span class="text-purple-400">2.4</span><span class="text-white/50">,</span> <span class="text-white/60">length</span><span class="text-white/50">:</span> <span class="text-purple-400">30</span><span class="text-white/50">,</span> <span class="text-white/60">width</span><span class="text-white/50">:</span> <span class="text-purple-400">20</span><span class="text-white/50">,</span> <span class="text-white/60">height</span><span class="text-white/50">:</span> <span class="text-purple-400">15</span> <span class="text-white/50">}]</span>
+<span class="text-white/50">});</span>
+
+<span class="text-white/30">// → PKT-4829-1057-3842</span>
+<span class="text-white/30">// → Label PDF at shipment.label_url</span>
+<span class="text-white/30">// → Estimated delivery: 2 business days</span>
+<span class="text-white/30">// → £18.40 (duties pre-calculated)</span></code></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SUSTAINABILITY -->
+<section id="sustainability" class="bg-surface-50 border-y border-gray-100">
+  <div class="max-w-7xl mx-auto px-6 py-24">
+    <div class="max-w-3xl mx-auto text-center reveal">
+      <span class="text-[11px] font-mono font-medium text-brand-red tracking-widest uppercase" data-i18n="susLabel">Sustainability</span>
+      <h2 class="font-display text-3xl sm:text-4xl font-bold tracking-tight mt-2 mb-6" data-i18n="susHeading">Moving towards zero</h2>
+      <p class="text-brand-dark/50 text-[15px] leading-relaxed mb-12 max-w-lg mx-auto" data-i18n="susDesc">We're electrifying last-mile fleets, investing in sustainable aviation fuel, and offsetting what we can't yet eliminate. Transparent reporting — no greenwashing.</p>
+    </div>
+    <div class="grid sm:grid-cols-3 gap-6 reveal">
+      <div class="bg-white rounded-xl p-7 border border-gray-100 text-center">
+        <div class="font-display text-3xl font-bold text-brand-red">62%</div>
+        <div class="text-[13px] text-brand-dark/50 mt-1 leading-snug" data-i18n="susStat1">Last-mile fleet<br>electrified</div>
+      </div>
+      <div class="bg-white rounded-xl p-7 border border-gray-100 text-center">
+        <div class="font-display text-3xl font-bold text-brand-red">2040</div>
+        <div class="text-[13px] text-brand-dark/50 mt-1 leading-snug" data-i18n="susStat2">Net-zero<br>target year</div>
+      </div>
+      <div class="bg-white rounded-xl p-7 border border-gray-100 text-center">
+        <div class="font-display text-3xl font-bold text-brand-red">100%</div>
+        <div class="text-[13px] text-brand-dark/50 mt-1 leading-snug" data-i18n="susStat3">Carbon-offset on<br>every Express shipment</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section id="quote" class="bg-brand-dark">
+  <div class="max-w-7xl mx-auto px-6 py-24">
+    <div class="grid lg:grid-cols-2 gap-12 items-center reveal">
+      <div>
+        <h2 class="font-display text-3xl sm:text-4xl font-bold tracking-tight text-white mb-4" data-i18n="ctaHeading">Get an instant quote</h2>
+        <p class="text-white/50 text-[15px] leading-relaxed max-w-md" data-i18n="ctaDesc">No signup required. Enter your route and package details — we'll show you every available service with live pricing.</p>
+      </div>
+      <div class="flex flex-col sm:flex-row gap-3">
+        <input type="text" data-i18n-placeholder="ctaFrom" placeholder="From (city or postcode)" class="flex-1 bg-white/5 border border-white/10 rounded-lg px-5 py-4 text-[14px] text-white placeholder-white/30 focus:outline-none focus:border-brand-yellow transition-colors">
+        <input type="text" data-i18n-placeholder="ctaTo" placeholder="To (city or postcode)" class="flex-1 bg-white/5 border border-white/10 rounded-lg px-5 py-4 text-[14px] text-white placeholder-white/30 focus:outline-none focus:border-brand-yellow transition-colors">
+        <button class="bg-brand-yellow hover:brightness-105 text-brand-dark font-bold px-8 py-4 rounded-lg text-[14px] transition-all whitespace-nowrap" data-i18n="ctaBtn">Get prices</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="bg-brand-dark border-t border-white/5">
+  <div class="tape-pattern"></div>
+  <div class="max-w-7xl mx-auto px-6 pt-16 pb-10">
+    <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-10 mb-14">
+      <div class="col-span-2 md:col-span-4 lg:col-span-1 mb-4 lg:mb-0">
+        <div class="flex items-center gap-0 mb-4">
+          <div class="bg-brand-red px-2 py-0.5 -skew-x-6"><span class="font-display font-bold text-base text-white skew-x-6 inline-block tracking-tight">PAKKT</span></div>
+          <div class="w-1.5 h-6 bg-brand-yellow -skew-x-6 -ml-[1px]"></div>
+        </div>
+        <p class="text-[13px] text-white/30 leading-relaxed max-w-xs" data-i18n="footerAbout">International express delivery and logistics. Registered in England & Wales. Company No. 08234917.</p>
+      </div>
+      <div>
+        <div class="text-[11px] font-mono font-medium text-white/20 tracking-widest uppercase mb-4" data-i18n="footShip">Ship</div>
+        <ul class="space-y-2.5 text-[13px]">
+          <li><a href="#" class="text-white/40 hover:text-brand-yellow transition-colors" data-i18n="footQuote">Get a quote</a></li>
+          <li><a href="#" class="text-white/40 hover:text-brand-yellow transition-colors" data-i18n="footTrack">Track shipment</a></li>
+          <li><a href="#" class="text-white/40 hover:text-brand-yellow transition-colors" data-i18n="footPickup">Schedule pickup</a></li>
+          <li><a href="#" class="text-white/40 hover:text-brand-yellow transition-colors" data-i18n="footPoints">Find PAKKT Points</a></li>
+          <li><a href="#" class="text-white/40 hover:text-brand-yellow transition-colors" data-i18n="footCustoms">Customs guide</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="text-[11px] font-mono font-medium text-white/20 tracking-widest uppercase mb-4" data-i18n="navBusiness">Business</div>
+        <ul class="space-y-2.5 text-[13px]">
+          <li><a href="#" class="text-white/40 hover:text-brand-yellow transition-colors" data-i18n="footOpenAcct">Open an account</a></li>
+          <li><a href="#" class="text-white/40 hover:text-brand-yellow transition-colors" data-i18n="footApi">API documentation</a></li>
+          <li><a href="#" class="text-white/40 hover:text-brand-yellow transition-colors" data-i18n="footEcom">E-commerce integrations</a></li>
+          <li><a href="#" class="text-white/40 hover:text-brand-yellow transition-colors" data-i18n="footFulfilment">Fulfilment services</a></li>
+          <li><a href="#" class="text-white/40 hover:text-brand-yellow transition-colors" data-i18n="footCases">Case studies</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="text-[11px] font-mono font-medium text-white/20 tracking-widest uppercase mb-4" data-i18n="footCompany">Company</div>
+        <ul class="space-y-2.5 text-[13px]">
+          <li><a href="#" class="text-white/40 hover:text-brand-yellow transition-colors" data-i18n="footAbout">About us</a></li>
+          <li><a href="#" class="text-white/40 hover:text-brand-yellow transition-colors" data-i18n="navCareers">Careers</a></li>
+          <li><a href="#" class="text-white/40 hover:text-brand-yellow transition-colors" data-i18n="footPress">Press</a></li>
+          <li><a href="#" class="text-white/40 hover:text-brand-yellow transition-colors" data-i18n="navSustainability">Sustainability</a></li>
+          <li><a href="#" class="text-white/40 hover:text-brand-yellow transition-colors" data-i18n="footInvestors">Investor relations</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="border-t border-white/5 pt-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div class="flex flex-wrap gap-x-5 gap-y-1 text-[12px] text-white/25">
+        <a href="#" class="hover:text-white/50 transition-colors" data-i18n="footPrivacy">Privacy policy</a>
+        <a href="#" class="hover:text-white/50 transition-colors" data-i18n="footCookies">Cookie settings</a>
+        <a href="#" class="hover:text-white/50 transition-colors" data-i18n="footTerms">Terms & conditions</a>
+        <a href="#" class="hover:text-white/50 transition-colors" data-i18n="footSlavery">Modern slavery statement</a>
+        <a href="#" class="hover:text-white/50 transition-colors" data-i18n="footTax">Tax strategy</a>
+      </div>
+      <div class="text-[12px] text-white/20 font-mono" data-i18n="footCopy">© 2026 PAKKT Holdings plc. All rights reserved.</div>
+    </div>
+  </div>
+</footer>
+
+<script>
+const T = {
+en: {
+  needHelp:"Need help?", navServices:"Services", navNetwork:"Network", navBusiness:"Business", navSustainability:"Sustainability", navCareers:"Careers",
+  myAccount:"My Account", track:"Track", heroBadge:"Now in 192 countries — same-day available in 45 cities",
+  heroLine1:"Your parcel.", heroLine2:"Anywhere on earth.", heroLine3:"Unbelievably fast.",
+  heroSub:"International express delivery with real-time tracking, customs clearance, and a delivery promise we actually keep.",
+  getQuote:"Get a quote", ourServices:"Our services", trackTitle:"Track your shipment",
+  trackSub:"Enter up to 10 tracking numbers, one per line.", trackPlaceholder:"e.g. PKT-4829-1057-3842\nPKT-9201-4478-2910",
+  trackBtn:"Track shipment", sysOp:"All systems operational", lastUpdated:"Last updated 2 min ago",
+  stat1Num:"2.1M", stat1Label:"Parcels delivered daily", stat2Num:"192", stat2Label:"Countries & territories",
+  stat3Num:"99.6%", stat3Label:"On-time delivery rate", stat4Num:"48K", stat4Label:"Team members worldwide",
+  svcHeading:"Ship it your way", svcSub:"From documents to freight — timed delivery options with full visibility at every checkpoint.",
+  svcExpressTitle:"PAKKT Express", svcFastest:"Fastest", svcExpressDesc:"Door-to-door international delivery. Time-definite, customs-cleared, with a money-back guarantee.",
+  svcExpress1:"1–3 business days", svcExpress2:"Up to 70 kg", svcExpress3:"Full tracking", learnMore:"Learn more",
+  svcEconTitle:"PAKKT Economy", svcEconDesc:"Cost-effective international shipping for less urgent shipments. Same reliability, gentler on the budget.",
+  svcEcon1:"4–8 business days", svcEcon2:"Up to 300 kg", svcEcon3:"Checkpoint tracking",
+  svcFreightTitle:"PAKKT Freight", svcFreightDesc:"Ocean, air, and road freight solutions for palletized cargo. FCL, LCL, project logistics — all managed.",
+  svcFreight1:"Air / Sea / Road", svcFreight2:"No weight limit", svcFreight3:"Customs brokerage",
+  svcSameDayTitle:"Same Day", svc45Cities:"45 cities", svcSameDayDesc:"Metro-area pickup and delivery within hours. Real-time courier tracking and proof of delivery on completion.",
+  svcSameDay1:"2–6 hours", svcSameDay2:"Up to 30 kg", svcSameDay3:"Live GPS",
+  svcSupplyTitle:"Supply Chain", svcSupplyDesc:"Fulfilment centres, inventory management, and returns processing. Plug into your e-commerce stack via API.",
+  svcSupply1:"68 fulfilment hubs", svcSupply2:"REST API", svcSupply3:"Returns portal",
+  svcMedTitle:"Medical & Sensitive", svcMedDesc:"Temperature-controlled logistics for pharma, diagnostics, and perishables. GDP-compliant throughout the chain.",
+  svcMed1:"2–8°C / 15–25°C", svcMed2:"GDP certified", svcMed3:"Chain of custody",
+  howLabel:"How it works", howHeading:"Ship in three steps",
+  step1Title:"Book online", step1Desc:"Enter pickup and delivery addresses, package dimensions, and choose your speed. Instant price — no hidden fees.",
+  step2Title:"We collect", step2Desc:"Our courier picks up from your door — or drop off at 12,000+ PAKKT Points across Europe and Asia-Pacific.",
+  step3Title:"Delivered", step3Desc:"Real-time updates at every scan point. Photo proof of delivery. Recipient can reschedule or redirect in-flight.",
+  netLabel:"Global network", netHeading:"Built for the long haul",
+  netDesc:"14 aviation hubs, 620+ ground depots, and a purpose-built customs clearance platform that processes declarations in under 90 seconds.",
+  netStat1:"Aviation gateways", netStat2:"Depots & hubs", netStat3:"PAKKT Points", netStat4:"Avg. customs clearance",
+  bizLabel:"For business", bizHeading:"Shipping at the scale your business demands",
+  bizDesc:"Dedicated account management, volume pricing, customs pre-clearance, and a developer API that integrates in an afternoon. From 50 parcels a month to 50,000.",
+  bizFeat1Title:"Negotiated rates", bizFeat1Desc:"Volume-based pricing with quarterly rate reviews and no minimum commitment.",
+  bizFeat2Title:"REST & webhook API", bizFeat2Desc:"Label generation, rate calculation, tracking events — all programmatic. SDKs for Node, Python, PHP.",
+  bizFeat3Title:"Branded tracking page", bizFeat3Desc:"Your logo, your domain, your colours. Every delivery touchpoint feels like yours.",
+  bizFeat4Title:"Customs & compliance", bizFeat4Desc:"Pre-clearance, HS code classification, duty estimation, and electronic trade documents.",
+  bizCta:"Open a business account",
+  susLabel:"Sustainability", susHeading:"Moving towards zero",
+  susDesc:"We're electrifying last-mile fleets, investing in sustainable aviation fuel, and offsetting what we can't yet eliminate. Transparent reporting — no greenwashing.",
+  susStat1:"Last-mile fleet<br>electrified", susStat2:"Net-zero<br>target year", susStat3:"Carbon-offset on<br>every Express shipment",
+  ctaHeading:"Get an instant quote", ctaDesc:"No signup required. Enter your route and package details — we'll show you every available service with live pricing.",
+  ctaFrom:"From (city or postcode)", ctaTo:"To (city or postcode)", ctaBtn:"Get prices",
+  footerAbout:"International express delivery and logistics. Registered in England & Wales. Company No. 08234917.",
+  footShip:"Ship", footQuote:"Get a quote", footTrack:"Track shipment", footPickup:"Schedule pickup", footPoints:"Find PAKKT Points", footCustoms:"Customs guide",
+  footOpenAcct:"Open an account", footApi:"API documentation", footEcom:"E-commerce integrations", footFulfilment:"Fulfilment services", footCases:"Case studies",
+  footCompany:"Company", footAbout:"About us", footPress:"Press", footInvestors:"Investor relations",
+  footPrivacy:"Privacy policy", footCookies:"Cookie settings", footTerms:"Terms & conditions", footSlavery:"Modern slavery statement", footTax:"Tax strategy",
+  footCopy:"© 2026 PAKKT Holdings plc. All rights reserved."
+},
+de: {
+  needHelp:"Brauchen Sie Hilfe?", navServices:"Leistungen", navNetwork:"Netzwerk", navBusiness:"Geschäftskunden", navSustainability:"Nachhaltigkeit", navCareers:"Karriere",
+  myAccount:"Mein Konto", track:"Verfolgen", heroBadge:"Jetzt in 192 Ländern — Zustellung am selben Tag in 45 Städten",
+  heroLine1:"Ihr Paket.", heroLine2:"Überall auf der Welt.", heroLine3:"Unglaublich schnell.",
+  heroSub:"Internationaler Expressversand mit Echtzeit-Tracking, Zollabwicklung und einem Lieferversprechen, das wir einhalten.",
+  getQuote:"Angebot einholen", ourServices:"Unsere Leistungen", trackTitle:"Sendung verfolgen",
+  trackSub:"Bis zu 10 Sendungsnummern eingeben, eine pro Zeile.", trackPlaceholder:"z. B. PKT-4829-1057-3842\nPKT-9201-4478-2910",
+  trackBtn:"Sendung verfolgen", sysOp:"Alle Systeme betriebsbereit", lastUpdated:"Zuletzt aktualisiert vor 2 Min.",
+  stat1Num:"2,1 Mio.", stat1Label:"Zugestellte Pakete pro Tag", stat2Num:"192", stat2Label:"Länder und Gebiete",
+  stat3Num:"99,6 %", stat3Label:"Pünktliche Zustellrate", stat4Num:"48.000", stat4Label:"Teammitglieder weltweit",
+  svcHeading:"Versenden Sie auf Ihre Art", svcSub:"Von Dokumenten bis Fracht — zeitgesteuerte Lieferoptionen mit voller Transparenz an jedem Kontrollpunkt.",
+  svcExpressTitle:"PAKKT Express", svcFastest:"Schnellste", svcExpressDesc:"Internationale Tür-zu-Tür-Zustellung. Zeitdefiniert, zollabgefertigt, mit Geld-zurück-Garantie.",
+  svcExpress1:"1–3 Werktage", svcExpress2:"Bis zu 70 kg", svcExpress3:"Vollständiges Tracking", learnMore:"Mehr erfahren",
+  svcEconTitle:"PAKKT Economy", svcEconDesc:"Kostengünstiger internationaler Versand für weniger dringende Sendungen. Gleiche Zuverlässigkeit, schonender fürs Budget.",
+  svcEcon1:"4–8 Werktage", svcEcon2:"Bis zu 300 kg", svcEcon3:"Kontrollpunkt-Tracking",
+  svcFreightTitle:"PAKKT Fracht", svcFreightDesc:"See-, Luft- und Straßenfrachtlösungen für palettierte Güter. FCL, LCL, Projektlogistik — alles organisiert.",
+  svcFreight1:"Luft / See / Straße", svcFreight2:"Kein Gewichtslimit", svcFreight3:"Zollabwicklung",
+  svcSameDayTitle:"Taggleiche Zustellung", svc45Cities:"45 Städte", svcSameDayDesc:"Abholung und Zustellung im Stadtgebiet innerhalb von Stunden. Echtzeit-Kurierverfolgung und Zustellnachweis.",
+  svcSameDay1:"2–6 Stunden", svcSameDay2:"Bis zu 30 kg", svcSameDay3:"Live-GPS",
+  svcSupplyTitle:"Lieferkette", svcSupplyDesc:"Fulfillment-Center, Bestandsmanagement und Retourenabwicklung. Integration in Ihren E-Commerce per API.",
+  svcSupply1:"68 Fulfillment-Hubs", svcSupply2:"REST-API", svcSupply3:"Retourenportal",
+  svcMedTitle:"Medizin & Sensibles", svcMedDesc:"Temperaturgeführte Logistik für Pharma, Diagnostik und verderbliche Waren. GDP-konform entlang der gesamten Kette.",
+  svcMed1:"2–8 °C / 15–25 °C", svcMed2:"GDP-zertifiziert", svcMed3:"Nachweiskette",
+  howLabel:"So funktioniert's", howHeading:"Versand in drei Schritten",
+  step1Title:"Online buchen", step1Desc:"Abhol- und Lieferadresse, Paketmaße eingeben und Geschwindigkeit wählen. Sofortpreis — keine versteckten Gebühren.",
+  step2Title:"Wir holen ab", step2Desc:"Unser Kurier holt an Ihrer Tür ab — oder geben Sie das Paket an über 12.000 PAKKT Points in Europa und Asien-Pazifik ab.",
+  step3Title:"Zugestellt", step3Desc:"Echtzeit-Updates an jedem Scanpunkt. Foto-Zustellnachweis. Empfänger kann unterwegs umleiten oder neu terminieren.",
+  netLabel:"Globales Netzwerk", netHeading:"Für die lange Strecke gebaut",
+  netDesc:"14 Luftfracht-Drehkreuze, über 620 Bodendepots und eine speziell entwickelte Zollplattform, die Erklärungen in unter 90 Sekunden verarbeitet.",
+  netStat1:"Luftfracht-Gateways", netStat2:"Depots & Hubs", netStat3:"PAKKT Points", netStat4:"Ø Zollabfertigung",
+  bizLabel:"Für Geschäftskunden", bizHeading:"Versand im Maßstab Ihres Unternehmens",
+  bizDesc:"Dediziertes Account-Management, Mengenrabatte, Zoll-Vorabfertigung und eine Entwickler-API, die sich an einem Nachmittag integrieren lässt.",
+  bizFeat1Title:"Verhandelte Tarife", bizFeat1Desc:"Volumenbasierte Preise mit vierteljährlicher Überprüfung und ohne Mindestabnahme.",
+  bizFeat2Title:"REST- & Webhook-API", bizFeat2Desc:"Labelerstellung, Tarifberechnung, Tracking-Events — alles programmatisch. SDKs für Node, Python, PHP.",
+  bizFeat3Title:"Gebrandete Tracking-Seite", bizFeat3Desc:"Ihr Logo, Ihre Domain, Ihre Farben. Jeder Lieferkontaktpunkt fühlt sich nach Ihnen an.",
+  bizFeat4Title:"Zoll & Compliance", bizFeat4Desc:"Vorabfertigung, HS-Code-Klassifizierung, Zollschätzung und elektronische Handelsdokumente.",
+  bizCta:"Geschäftskonto eröffnen",
+  susLabel:"Nachhaltigkeit", susHeading:"Auf dem Weg zur Null",
+  susDesc:"Wir elektrifizieren unsere Letzte-Meile-Flotten, investieren in nachhaltigen Flugkraftstoff und kompensieren, was wir noch nicht eliminieren können.",
+  susStat1:"Letzte-Meile-Flotte<br>elektrifiziert", susStat2:"Netto-Null<br>Zieljahr", susStat3:"CO₂-Ausgleich bei<br>jedem Express-Versand",
+  ctaHeading:"Sofortangebot erhalten", ctaDesc:"Keine Anmeldung nötig. Route und Paketdetails eingeben — wir zeigen alle verfügbaren Dienste mit Live-Preisen.",
+  ctaFrom:"Von (Stadt oder PLZ)", ctaTo:"Nach (Stadt oder PLZ)", ctaBtn:"Preise abrufen",
+  footerAbout:"Internationaler Expressversand und Logistik. Registriert in England & Wales. Firmennr. 08234917.",
+  footShip:"Versenden", footQuote:"Angebot einholen", footTrack:"Sendung verfolgen", footPickup:"Abholung planen", footPoints:"PAKKT Points finden", footCustoms:"Zollleitfaden",
+  footOpenAcct:"Konto eröffnen", footApi:"API-Dokumentation", footEcom:"E-Commerce-Integrationen", footFulfilment:"Fulfillment-Dienste", footCases:"Fallstudien",
+  footCompany:"Unternehmen", footAbout:"Über uns", footPress:"Presse", footInvestors:"Investor Relations",
+  footPrivacy:"Datenschutzrichtlinie", footCookies:"Cookie-Einstellungen", footTerms:"AGB", footSlavery:"Erklärung zur modernen Sklaverei", footTax:"Steuerstrategie",
+  footCopy:"© 2026 PAKKT Holdings plc. Alle Rechte vorbehalten."
+},
+fr: {
+  needHelp:"Besoin d'aide ?", navServices:"Services", navNetwork:"Réseau", navBusiness:"Entreprises", navSustainability:"Durabilité", navCareers:"Carrières",
+  myAccount:"Mon compte", track:"Suivre", heroBadge:"Présent dans 192 pays — livraison le jour même dans 45 villes",
+  heroLine1:"Votre colis.", heroLine2:"Partout dans le monde.", heroLine3:"Incroyablement rapide.",
+  heroSub:"Livraison express internationale avec suivi en temps réel, dédouanement et une promesse de livraison que nous tenons.",
+  getQuote:"Obtenir un devis", ourServices:"Nos services", trackTitle:"Suivre votre envoi",
+  trackSub:"Saisissez jusqu'à 10 numéros de suivi, un par ligne.", trackPlaceholder:"ex. PKT-4829-1057-3842\nPKT-9201-4478-2910",
+  trackBtn:"Suivre l'envoi", sysOp:"Tous les systèmes opérationnels", lastUpdated:"Mis à jour il y a 2 min",
+  stat1Num:"2,1 M", stat1Label:"Colis livrés par jour", stat2Num:"192", stat2Label:"Pays et territoires",
+  stat3Num:"99,6 %", stat3Label:"Taux de livraison ponctuelle", stat4Num:"48 000", stat4Label:"Collaborateurs dans le monde",
+  svcHeading:"Expédiez à votre façon", svcSub:"Des documents au fret — options de livraison chronométrées avec visibilité totale à chaque point de contrôle.",
+  svcExpressTitle:"PAKKT Express", svcFastest:"Le plus rapide", svcExpressDesc:"Livraison internationale porte-à-porte. Délais garantis, dédouané, avec garantie de remboursement.",
+  svcExpress1:"1–3 jours ouvrés", svcExpress2:"Jusqu'à 70 kg", svcExpress3:"Suivi complet", learnMore:"En savoir plus",
+  svcEconTitle:"PAKKT Économique", svcEconDesc:"Expédition internationale économique pour les envois moins urgents. Même fiabilité, plus doux pour le budget.",
+  svcEcon1:"4–8 jours ouvrés", svcEcon2:"Jusqu'à 300 kg", svcEcon3:"Suivi aux points de contrôle",
+  svcFreightTitle:"PAKKT Fret", svcFreightDesc:"Fret maritime, aérien et routier pour marchandises palettisées. FCL, LCL, logistique de projet — tout géré.",
+  svcFreight1:"Aérien / Maritime / Routier", svcFreight2:"Sans limite de poids", svcFreight3:"Courtage douanier",
+  svcSameDayTitle:"Jour même", svc45Cities:"45 villes", svcSameDayDesc:"Enlèvement et livraison en zone métropolitaine en quelques heures. Suivi coursier en temps réel.",
+  svcSameDay1:"2–6 heures", svcSameDay2:"Jusqu'à 30 kg", svcSameDay3:"GPS en direct",
+  svcSupplyTitle:"Chaîne logistique", svcSupplyDesc:"Centres de fulfillment, gestion des stocks et traitement des retours. Intégration e-commerce via API.",
+  svcSupply1:"68 centres de fulfillment", svcSupply2:"API REST", svcSupply3:"Portail retours",
+  svcMedTitle:"Médical & Sensible", svcMedDesc:"Logistique à température contrôlée pour le pharma, le diagnostic et les périssables. Conforme GDP.",
+  svcMed1:"2–8 °C / 15–25 °C", svcMed2:"Certifié GDP", svcMed3:"Chaîne de traçabilité",
+  howLabel:"Comment ça marche", howHeading:"Expédiez en trois étapes",
+  step1Title:"Réservez en ligne", step1Desc:"Entrez les adresses d'enlèvement et de livraison, les dimensions du colis et choisissez votre vitesse. Prix instantané.",
+  step2Title:"Nous collectons", step2Desc:"Notre coursier vient chez vous — ou déposez dans plus de 12 000 PAKKT Points en Europe et Asie-Pacifique.",
+  step3Title:"Livré", step3Desc:"Mises à jour en temps réel à chaque scan. Preuve photo de livraison. Le destinataire peut reprogrammer en cours de route.",
+  netLabel:"Réseau mondial", netHeading:"Construit pour la durée",
+  netDesc:"14 hubs aériens, plus de 620 dépôts et une plateforme douanière qui traite les déclarations en moins de 90 secondes.",
+  netStat1:"Portes aériennes", netStat2:"Dépôts et hubs", netStat3:"PAKKT Points", netStat4:"Dédouanement moyen",
+  bizLabel:"Pour les entreprises", bizHeading:"L'expédition à l'échelle de votre entreprise",
+  bizDesc:"Gestion de compte dédiée, tarifs dégressifs, pré-dédouanement et une API développeur intégrable en un après-midi.",
+  bizFeat1Title:"Tarifs négociés", bizFeat1Desc:"Tarification basée sur le volume avec révision trimestrielle et sans engagement minimum.",
+  bizFeat2Title:"API REST & webhooks", bizFeat2Desc:"Génération d'étiquettes, calcul de tarifs, événements de suivi — tout programmatique.",
+  bizFeat3Title:"Page de suivi personnalisée", bizFeat3Desc:"Votre logo, votre domaine, vos couleurs. Chaque point de contact de livraison à votre image.",
+  bizFeat4Title:"Douane & conformité", bizFeat4Desc:"Pré-dédouanement, classification HS, estimation des droits et documents commerciaux électroniques.",
+  bizCta:"Ouvrir un compte entreprise",
+  susLabel:"Durabilité", susHeading:"Vers le zéro émission",
+  susDesc:"Nous électrifions nos flottes du dernier kilomètre, investissons dans le carburant aviation durable et compensons ce que nous ne pouvons pas encore éliminer.",
+  susStat1:"Flotte dernier km<br>électrifiée", susStat2:"Zéro net<br>année cible", susStat3:"Compensation carbone<br>sur chaque envoi Express",
+  ctaHeading:"Devis instantané", ctaDesc:"Sans inscription. Entrez votre itinéraire et les détails du colis — nous affichons tous les services avec tarifs en direct.",
+  ctaFrom:"De (ville ou code postal)", ctaTo:"Vers (ville ou code postal)", ctaBtn:"Voir les prix",
+  footerAbout:"Livraison express internationale et logistique. Enregistré en Angleterre et au Pays de Galles. N° 08234917.",
+  footShip:"Expédier", footQuote:"Obtenir un devis", footTrack:"Suivre un envoi", footPickup:"Planifier un enlèvement", footPoints:"Trouver un PAKKT Point", footCustoms:"Guide douanier",
+  footOpenAcct:"Ouvrir un compte", footApi:"Documentation API", footEcom:"Intégrations e-commerce", footFulfilment:"Services de fulfillment", footCases:"Études de cas",
+  footCompany:"Entreprise", footAbout:"À propos", footPress:"Presse", footInvestors:"Relations investisseurs",
+  footPrivacy:"Politique de confidentialité", footCookies:"Paramètres cookies", footTerms:"Conditions générales", footSlavery:"Déclaration sur l'esclavage moderne", footTax:"Stratégie fiscale",
+  footCopy:"© 2026 PAKKT Holdings plc. Tous droits réservés."
+},
+es: {
+  needHelp:"¿Necesita ayuda?", navServices:"Servicios", navNetwork:"Red", navBusiness:"Empresas", navSustainability:"Sostenibilidad", navCareers:"Empleo",
+  myAccount:"Mi cuenta", track:"Rastrear", heroBadge:"Ahora en 192 países — entrega en el día en 45 ciudades",
+  heroLine1:"Tu paquete.", heroLine2:"En cualquier lugar del mundo.", heroLine3:"Increíblemente rápido.",
+  heroSub:"Envío exprés internacional con seguimiento en tiempo real, despacho aduanero y una promesa de entrega que cumplimos.",
+  getQuote:"Obtener presupuesto", ourServices:"Nuestros servicios", trackTitle:"Rastrear tu envío",
+  trackSub:"Ingresa hasta 10 números de seguimiento, uno por línea.", trackPlaceholder:"ej. PKT-4829-1057-3842\nPKT-9201-4478-2910",
+  trackBtn:"Rastrear envío", sysOp:"Todos los sistemas operativos", lastUpdated:"Actualizado hace 2 min",
+  stat1Num:"2,1 M", stat1Label:"Paquetes entregados al día", stat2Num:"192", stat2Label:"Países y territorios",
+  stat3Num:"99,6 %", stat3Label:"Tasa de entrega puntual", stat4Num:"48.000", stat4Label:"Miembros del equipo en todo el mundo",
+  svcHeading:"Envía a tu manera", svcSub:"De documentos a carga — opciones de entrega cronometradas con visibilidad total.",
+  svcExpressTitle:"PAKKT Express", svcFastest:"Más rápido", svcExpressDesc:"Entrega internacional puerta a puerta. Plazos definidos, despachado, con garantía de devolución.",
+  svcExpress1:"1–3 días hábiles", svcExpress2:"Hasta 70 kg", svcExpress3:"Seguimiento completo", learnMore:"Más información",
+  svcEconTitle:"PAKKT Economy", svcEconDesc:"Envío internacional económico para envíos menos urgentes. Misma fiabilidad, más suave para el presupuesto.",
+  svcEcon1:"4–8 días hábiles", svcEcon2:"Hasta 300 kg", svcEcon3:"Seguimiento en puntos de control",
+  svcFreightTitle:"PAKKT Carga", svcFreightDesc:"Soluciones de carga marítima, aérea y terrestre para mercancía paletizada. FCL, LCL, logística de proyectos.",
+  svcFreight1:"Aéreo / Marítimo / Terrestre", svcFreight2:"Sin límite de peso", svcFreight3:"Gestión aduanera",
+  svcSameDayTitle:"Mismo día", svc45Cities:"45 ciudades", svcSameDayDesc:"Recogida y entrega en zona metropolitana en horas. Seguimiento del mensajero en tiempo real.",
+  svcSameDay1:"2–6 horas", svcSameDay2:"Hasta 30 kg", svcSameDay3:"GPS en vivo",
+  svcSupplyTitle:"Cadena de suministro", svcSupplyDesc:"Centros de fulfillment, gestión de inventario y procesamiento de devoluciones. Integración e-commerce vía API.",
+  svcSupply1:"68 centros de fulfillment", svcSupply2:"API REST", svcSupply3:"Portal de devoluciones",
+  svcMedTitle:"Médico y Sensible", svcMedDesc:"Logística con temperatura controlada para farmacia, diagnósticos y perecederos. Conforme GDP.",
+  svcMed1:"2–8 °C / 15–25 °C", svcMed2:"Certificado GDP", svcMed3:"Cadena de custodia",
+  howLabel:"Cómo funciona", howHeading:"Envía en tres pasos",
+  step1Title:"Reserva en línea", step1Desc:"Ingresa direcciones de recogida y entrega, dimensiones del paquete y elige tu velocidad. Precio instantáneo.",
+  step2Title:"Recogemos", step2Desc:"Nuestro mensajero recoge en tu puerta — o déjalo en más de 12.000 PAKKT Points en Europa y Asia-Pacífico.",
+  step3Title:"Entregado", step3Desc:"Actualizaciones en tiempo real en cada punto de escaneo. Foto de prueba de entrega. El destinatario puede reprogramar en ruta.",
+  netLabel:"Red global", netHeading:"Construida para el largo plazo",
+  netDesc:"14 hubs aéreos, más de 620 depósitos y una plataforma aduanera que procesa declaraciones en menos de 90 segundos.",
+  netStat1:"Puertas aéreas", netStat2:"Depósitos y hubs", netStat3:"PAKKT Points", netStat4:"Despacho aduanero prom.",
+  bizLabel:"Para empresas", bizHeading:"Envíos a la escala que tu empresa exige",
+  bizDesc:"Gestión de cuenta dedicada, precios por volumen, pre-despacho aduanero y una API para desarrolladores que se integra en una tarde.",
+  bizFeat1Title:"Tarifas negociadas", bizFeat1Desc:"Precios basados en volumen con revisiones trimestrales y sin compromiso mínimo.",
+  bizFeat2Title:"API REST y webhooks", bizFeat2Desc:"Generación de etiquetas, cálculo de tarifas, eventos de seguimiento — todo programático.",
+  bizFeat3Title:"Página de seguimiento personalizada", bizFeat3Desc:"Tu logo, tu dominio, tus colores. Cada punto de contacto de entrega se siente tuyo.",
+  bizFeat4Title:"Aduana y cumplimiento", bizFeat4Desc:"Pre-despacho, clasificación HS, estimación de aranceles y documentos comerciales electrónicos.",
+  bizCta:"Abrir una cuenta de empresa",
+  susLabel:"Sostenibilidad", susHeading:"Hacia las cero emisiones",
+  susDesc:"Estamos electrificando las flotas de última milla, invirtiendo en combustible de aviación sostenible y compensando lo que aún no podemos eliminar.",
+  susStat1:"Flota de última milla<br>electrificada", susStat2:"Cero neto<br>año objetivo", susStat3:"Compensación de carbono en<br>cada envío Express",
+  ctaHeading:"Presupuesto instantáneo", ctaDesc:"Sin registro. Ingresa tu ruta y los detalles del paquete — te mostramos todos los servicios con precios en vivo.",
+  ctaFrom:"Desde (ciudad o código postal)", ctaTo:"Hacia (ciudad o código postal)", ctaBtn:"Ver precios",
+  footerAbout:"Envío exprés internacional y logística. Registrada en Inglaterra y Gales. N.º 08234917.",
+  footShip:"Enviar", footQuote:"Obtener presupuesto", footTrack:"Rastrear envío", footPickup:"Programar recogida", footPoints:"Encontrar PAKKT Points", footCustoms:"Guía aduanera",
+  footOpenAcct:"Abrir una cuenta", footApi:"Documentación API", footEcom:"Integraciones e-commerce", footFulfilment:"Servicios de fulfillment", footCases:"Casos de estudio",
+  footCompany:"Empresa", footAbout:"Sobre nosotros", footPress:"Prensa", footInvestors:"Relaciones con inversores",
+  footPrivacy:"Política de privacidad", footCookies:"Configuración de cookies", footTerms:"Términos y condiciones", footSlavery:"Declaración sobre esclavitud moderna", footTax:"Estrategia fiscal",
+  footCopy:"© 2026 PAKKT Holdings plc. Todos los derechos reservados."
+},
+it: {
+  needHelp:"Hai bisogno di aiuto?", navServices:"Servizi", navNetwork:"Rete", navBusiness:"Aziende", navSustainability:"Sostenibilità", navCareers:"Lavora con noi",
+  myAccount:"Il mio account", track:"Traccia", heroBadge:"Ora in 192 paesi — consegna in giornata in 45 città",
+  heroLine1:"Il tuo pacco.", heroLine2:"Ovunque nel mondo.", heroLine3:"Incredibilmente veloce.",
+  heroSub:"Spedizione espressa internazionale con tracciamento in tempo reale, sdoganamento e una promessa di consegna che manteniamo.",
+  getQuote:"Richiedi un preventivo", ourServices:"I nostri servizi", trackTitle:"Traccia la tua spedizione",
+  trackSub:"Inserisci fino a 10 numeri di tracciamento, uno per riga.", trackPlaceholder:"es. PKT-4829-1057-3842\nPKT-9201-4478-2910",
+  trackBtn:"Traccia spedizione", sysOp:"Tutti i sistemi operativi", lastUpdated:"Aggiornato 2 min fa",
+  stat1Num:"2,1 mln", stat1Label:"Pacchi consegnati al giorno", stat2Num:"192", stat2Label:"Paesi e territori",
+  stat3Num:"99,6%", stat3Label:"Tasso di consegna puntuale", stat4Num:"48.000", stat4Label:"Membri del team nel mondo",
+  svcHeading:"Spedisci a modo tuo", svcSub:"Da documenti a cargo — opzioni di consegna a tempo con visibilità completa a ogni checkpoint.",
+  svcExpressTitle:"PAKKT Express", svcFastest:"Il più veloce", svcExpressDesc:"Consegna internazionale porta a porta. Tempi definiti, sdoganato, con garanzia di rimborso.",
+  svcExpress1:"1–3 giorni lavorativi", svcExpress2:"Fino a 70 kg", svcExpress3:"Tracciamento completo", learnMore:"Scopri di più",
+  svcEconTitle:"PAKKT Economy", svcEconDesc:"Spedizione internazionale economica per invii meno urgenti. Stessa affidabilità, più leggera sul budget.",
+  svcEcon1:"4–8 giorni lavorativi", svcEcon2:"Fino a 300 kg", svcEcon3:"Tracciamento ai checkpoint",
+  svcFreightTitle:"PAKKT Cargo", svcFreightDesc:"Soluzioni cargo via mare, aria e strada per merci pallettizzate. FCL, LCL, logistica di progetto.",
+  svcFreight1:"Aereo / Mare / Strada", svcFreight2:"Nessun limite di peso", svcFreight3:"Intermediazione doganale",
+  svcSameDayTitle:"In giornata", svc45Cities:"45 città", svcSameDayDesc:"Ritiro e consegna in area metropolitana in poche ore. Tracciamento corriere in tempo reale.",
+  svcSameDay1:"2–6 ore", svcSameDay2:"Fino a 30 kg", svcSameDay3:"GPS in diretta",
+  svcSupplyTitle:"Supply Chain", svcSupplyDesc:"Centri di fulfillment, gestione inventario e resi. Integrazione e-commerce via API.",
+  svcSupply1:"68 hub di fulfillment", svcSupply2:"API REST", svcSupply3:"Portale resi",
+  svcMedTitle:"Medico e Sensibile", svcMedDesc:"Logistica a temperatura controllata per farmaceutica, diagnostica e deperibili. Conforme GDP.",
+  svcMed1:"2–8 °C / 15–25 °C", svcMed2:"Certificato GDP", svcMed3:"Catena di custodia",
+  howLabel:"Come funziona", howHeading:"Spedisci in tre passi",
+  step1Title:"Prenota online", step1Desc:"Inserisci indirizzi di ritiro e consegna, dimensioni del pacco e scegli la velocità. Prezzo istantaneo.",
+  step2Title:"Ritiriamo noi", step2Desc:"Il nostro corriere ritira alla tua porta — oppure consegna in oltre 12.000 PAKKT Points in Europa e Asia-Pacifico.",
+  step3Title:"Consegnato", step3Desc:"Aggiornamenti in tempo reale a ogni scansione. Prova foto di consegna. Il destinatario può riprogrammare in corsa.",
+  netLabel:"Rete globale", netHeading:"Costruita per il lungo periodo",
+  netDesc:"14 hub aerei, oltre 620 depositi e una piattaforma doganale che elabora le dichiarazioni in meno di 90 secondi.",
+  netStat1:"Gateway aerei", netStat2:"Depositi e hub", netStat3:"PAKKT Points", netStat4:"Sdoganamento medio",
+  bizLabel:"Per le aziende", bizHeading:"Spedizioni alla scala che la tua azienda richiede",
+  bizDesc:"Gestione account dedicata, prezzi a volume, pre-sdoganamento e un'API sviluppatore integrabile in un pomeriggio.",
+  bizFeat1Title:"Tariffe negoziate", bizFeat1Desc:"Prezzi basati sul volume con revisioni trimestrali e nessun impegno minimo.",
+  bizFeat2Title:"API REST e webhook", bizFeat2Desc:"Generazione etichette, calcolo tariffe, eventi di tracciamento — tutto programmatico.",
+  bizFeat3Title:"Pagina di tracciamento brandizzata", bizFeat3Desc:"Il tuo logo, il tuo dominio, i tuoi colori. Ogni touchpoint di consegna sembra tuo.",
+  bizFeat4Title:"Dogana e conformità", bizFeat4Desc:"Pre-sdoganamento, classificazione HS, stima dei dazi e documenti commerciali elettronici.",
+  bizCta:"Apri un conto aziendale",
+  susLabel:"Sostenibilità", susHeading:"Verso lo zero",
+  susDesc:"Stiamo elettrificando le flotte dell'ultimo miglio, investendo in carburante aereo sostenibile e compensando ciò che non possiamo ancora eliminare.",
+  susStat1:"Flotta ultimo miglio<br>elettrificata", susStat2:"Zero netto<br>anno obiettivo", susStat3:"Compensazione CO₂ su<br>ogni spedizione Express",
+  ctaHeading:"Preventivo istantaneo", ctaDesc:"Nessuna registrazione. Inserisci il tuo percorso e i dettagli del pacco — ti mostriamo tutti i servizi con prezzi in tempo reale.",
+  ctaFrom:"Da (città o CAP)", ctaTo:"A (città o CAP)", ctaBtn:"Vedi i prezzi",
+  footerAbout:"Spedizione espressa internazionale e logistica. Registrata in Inghilterra e Galles. N. 08234917.",
+  footShip:"Spedisci", footQuote:"Richiedi preventivo", footTrack:"Traccia spedizione", footPickup:"Programma ritiro", footPoints:"Trova PAKKT Points", footCustoms:"Guida doganale",
+  footOpenAcct:"Apri un conto", footApi:"Documentazione API", footEcom:"Integrazioni e-commerce", footFulfilment:"Servizi di fulfillment", footCases:"Casi studio",
+  footCompany:"Azienda", footAbout:"Chi siamo", footPress:"Stampa", footInvestors:"Relazioni con gli investitori",
+  footPrivacy:"Informativa sulla privacy", footCookies:"Impostazioni cookie", footTerms:"Termini e condizioni", footSlavery:"Dichiarazione sulla schiavitù moderna", footTax:"Strategia fiscale",
+  footCopy:"© 2026 PAKKT Holdings plc. Tutti i diritti riservati."
+},
+nl: {
+  needHelp:"Hulp nodig?", navServices:"Diensten", navNetwork:"Netwerk", navBusiness:"Zakelijk", navSustainability:"Duurzaamheid", navCareers:"Vacatures",
+  myAccount:"Mijn account", track:"Volgen", heroBadge:"Nu in 192 landen — bezorging op dezelfde dag in 45 steden",
+  heroLine1:"Jouw pakket.", heroLine2:"Overal ter wereld.", heroLine3:"Ongelooflijk snel.",
+  heroSub:"Internationale expresbezorging met realtime tracking, douaneafhandeling en een leverbelofte die we nakomen.",
+  getQuote:"Offerte aanvragen", ourServices:"Onze diensten", trackTitle:"Volg je zending",
+  trackSub:"Voer tot 10 trackingnummers in, één per regel.", trackPlaceholder:"bijv. PKT-4829-1057-3842\nPKT-9201-4478-2910",
+  trackBtn:"Zending volgen", sysOp:"Alle systemen operationeel", lastUpdated:"Laatst bijgewerkt 2 min geleden",
+  stat1Num:"2,1 mln", stat1Label:"Pakketten bezorgd per dag", stat2Num:"192", stat2Label:"Landen en gebieden",
+  stat3Num:"99,6%", stat3Label:"Tijdige bezorgingspercentage", stat4Num:"48.000", stat4Label:"Teamleden wereldwijd",
+  svcHeading:"Verzend op jouw manier", svcSub:"Van documenten tot vracht — tijdgebonden bezorgopties met volledige zichtbaarheid bij elk controlepunt.",
+  svcExpressTitle:"PAKKT Express", svcFastest:"Snelste", svcExpressDesc:"Internationale deur-tot-deur bezorging. Tijdbepaald, douanevrij, met geld-terug-garantie.",
+  svcExpress1:"1–3 werkdagen", svcExpress2:"Tot 70 kg", svcExpress3:"Volledig tracking", learnMore:"Meer informatie",
+  svcEconTitle:"PAKKT Economy", svcEconDesc:"Voordelige internationale verzending voor minder urgente zendingen. Dezelfde betrouwbaarheid, vriendelijker voor het budget.",
+  svcEcon1:"4–8 werkdagen", svcEcon2:"Tot 300 kg", svcEcon3:"Controlepunt-tracking",
+  svcFreightTitle:"PAKKT Vracht", svcFreightDesc:"Zee-, lucht- en wegvrachtoplossingen voor gepalletiseerde goederen. FCL, LCL, projectlogistiek.",
+  svcFreight1:"Lucht / Zee / Weg", svcFreight2:"Geen gewichtslimiet", svcFreight3:"Douanemakelaardij",
+  svcSameDayTitle:"Dezelfde dag", svc45Cities:"45 steden", svcSameDayDesc:"Ophaal- en bezorgservice binnen uren in het stedelijk gebied. Realtime koerierstracking.",
+  svcSameDay1:"2–6 uur", svcSameDay2:"Tot 30 kg", svcSameDay3:"Live GPS",
+  svcSupplyTitle:"Supply Chain", svcSupplyDesc:"Fulfillmentcentra, voorraadbeheer en retourverwerking. Koppel met je e-commerce via API.",
+  svcSupply1:"68 fulfillment-hubs", svcSupply2:"REST API", svcSupply3:"Retourenportaal",
+  svcMedTitle:"Medisch & Gevoelig", svcMedDesc:"Temperatuurgecontroleerde logistiek voor farma, diagnostiek en bederfelijke waren. GDP-conform.",
+  svcMed1:"2–8 °C / 15–25 °C", svcMed2:"GDP-gecertificeerd", svcMed3:"Bewakingsketen",
+  howLabel:"Hoe het werkt", howHeading:"Verzend in drie stappen",
+  step1Title:"Boek online", step1Desc:"Voer ophaal- en bezorgadressen in, pakketafmetingen en kies je snelheid. Directe prijs — geen verborgen kosten.",
+  step2Title:"Wij halen op", step2Desc:"Onze koerier haalt op bij jouw deur — of lever in bij 12.000+ PAKKT Points in Europa en Azië-Pacific.",
+  step3Title:"Bezorgd", step3Desc:"Realtime updates bij elk scanpunt. Foto als bewijs van bezorging. Ontvanger kan onderweg herplannen.",
+  netLabel:"Wereldwijd netwerk", netHeading:"Gebouwd voor de lange afstand",
+  netDesc:"14 luchtvrachthubs, 620+ gronddepots en een douaneplatform dat aangiften in minder dan 90 seconden verwerkt.",
+  netStat1:"Luchtvrachtpoorten", netStat2:"Depots & hubs", netStat3:"PAKKT Points", netStat4:"Gem. douaneafhandeling",
+  bizLabel:"Voor bedrijven", bizHeading:"Verzending op de schaal die je bedrijf vereist",
+  bizDesc:"Toegewijd accountbeheer, volumekortingen, douane-voorafhandeling en een ontwikkelaars-API die in een middag te integreren is.",
+  bizFeat1Title:"Onderhandelde tarieven", bizFeat1Desc:"Volumegebaseerde prijzen met driemaandelijkse herzieningen en geen minimumafname.",
+  bizFeat2Title:"REST & webhook API", bizFeat2Desc:"Labelgeneratie, tariefberekening, tracking-events — alles programmatisch.",
+  bizFeat3Title:"Branded tracking-pagina", bizFeat3Desc:"Jouw logo, jouw domein, jouw kleuren. Elk bezorgcontactpunt voelt als het jouwe.",
+  bizFeat4Title:"Douane & compliance", bizFeat4Desc:"Voorafhandeling, HS-codeclassificatie, invoerrechtenschatting en elektronische handelsdocumenten.",
+  bizCta:"Open een zakelijk account",
+  susLabel:"Duurzaamheid", susHeading:"Op weg naar nul",
+  susDesc:"We elektrificeren onze last-mile-vloten, investeren in duurzame vliegtuigbrandstof en compenseren wat we nog niet kunnen elimineren.",
+  susStat1:"Last-mile-vloot<br>geëlektrificeerd", susStat2:"Netto-nul<br>doeljaar", susStat3:"CO₂-compensatie op<br>elke Express-zending",
+  ctaHeading:"Direct een offerte", ctaDesc:"Geen registratie nodig. Voer je route en pakketgegevens in — we tonen alle beschikbare diensten met live prijzen.",
+  ctaFrom:"Van (stad of postcode)", ctaTo:"Naar (stad of postcode)", ctaBtn:"Bekijk prijzen",
+  footerAbout:"Internationale expresbezorging en logistiek. Geregistreerd in Engeland & Wales. Nr. 08234917.",
+  footShip:"Verzenden", footQuote:"Offerte aanvragen", footTrack:"Zending volgen", footPickup:"Ophaling plannen", footPoints:"PAKKT Points vinden", footCustoms:"Douanegids",
+  footOpenAcct:"Account openen", footApi:"API-documentatie", footEcom:"E-commerce-integraties", footFulfilment:"Fulfillmentdiensten", footCases:"Casestudy's",
+  footCompany:"Bedrijf", footAbout:"Over ons", footPress:"Pers", footInvestors:"Investor relations",
+  footPrivacy:"Privacybeleid", footCookies:"Cookie-instellingen", footTerms:"Algemene voorwaarden", footSlavery:"Verklaring moderne slavernij", footTax:"Belastingstrategie",
+  footCopy:"© 2026 PAKKT Holdings plc. Alle rechten voorbehouden."
+},
+dk: {
+  needHelp:"Brug for hjælp?", navServices:"Tjenester", navNetwork:"Netværk", navBusiness:"Erhverv", navSustainability:"Bæredygtighed", navCareers:"Karriere",
+  myAccount:"Min konto", track:"Spor", heroBadge:"Nu i 192 lande — levering samme dag i 45 byer",
+  heroLine1:"Din pakke.", heroLine2:"Hvor som helst på jorden.", heroLine3:"Utroligt hurtigt.",
+  heroSub:"International ekspress levering med realtidssporing, toldbehandling og et leveringsløfte vi holder.",
+  getQuote:"Få et tilbud", ourServices:"Vores tjenester", trackTitle:"Spor din forsendelse",
+  trackSub:"Indtast op til 10 sporingsnumre, ét per linje.", trackPlaceholder:"f.eks. PKT-4829-1057-3842\nPKT-9201-4478-2910",
+  trackBtn:"Spor forsendelse", sysOp:"Alle systemer kører", lastUpdated:"Sidst opdateret for 2 min siden",
+  stat1Num:"2,1 mio.", stat1Label:"Pakker leveret dagligt", stat2Num:"192", stat2Label:"Lande og territorier",
+  stat3Num:"99,6 %", stat3Label:"Rettidig leveringsrate", stat4Num:"48.000", stat4Label:"Teammedlemmer verden over",
+  svcHeading:"Send på din måde", svcSub:"Fra dokumenter til fragt — tidsstyrede leveringsmuligheder med fuld synlighed ved hvert kontrolpunkt.",
+  svcExpressTitle:"PAKKT Express", svcFastest:"Hurtigst", svcExpressDesc:"International dør-til-dør-levering. Tidsbestemt, toldbehandlet, med pengene-tilbage-garanti.",
+  svcExpress1:"1–3 hverdage", svcExpress2:"Op til 70 kg", svcExpress3:"Fuld sporing", learnMore:"Læs mere",
+  svcEconTitle:"PAKKT Economy", svcEconDesc:"Prisvenlig international forsendelse til mindre hastende forsendelser. Samme pålidelighed, blødere for budgettet.",
+  svcEcon1:"4–8 hverdage", svcEcon2:"Op til 300 kg", svcEcon3:"Kontrolpunktsporing",
+  svcFreightTitle:"PAKKT Fragt", svcFreightDesc:"Sø-, luft- og vejfragtløsninger til palleteret gods. FCL, LCL, projektlogistik — alt styret.",
+  svcFreight1:"Luft / Sø / Vej", svcFreight2:"Ingen vægtgrænse", svcFreight3:"Toldmægling",
+  svcSameDayTitle:"Samme dag", svc45Cities:"45 byer", svcSameDayDesc:"Afhentning og levering i storbyområdet inden for timer. Realtidssporing af kurer.",
+  svcSameDay1:"2–6 timer", svcSameDay2:"Op til 30 kg", svcSameDay3:"Live GPS",
+  svcSupplyTitle:"Forsyningskæde", svcSupplyDesc:"Fulfillment-centre, lagerstyring og returbehandling. Integrer med din e-handel via API.",
+  svcSupply1:"68 fulfillment-hubs", svcSupply2:"REST API", svcSupply3:"Returportal",
+  svcMedTitle:"Medicinsk & Følsomt", svcMedDesc:"Temperaturkontrolleret logistik til farmaci, diagnostik og letfordærvelige varer. GDP-kompatibel.",
+  svcMed1:"2–8 °C / 15–25 °C", svcMed2:"GDP-certificeret", svcMed3:"Sporbarhedskæde",
+  howLabel:"Sådan virker det", howHeading:"Send i tre trin",
+  step1Title:"Book online", step1Desc:"Indtast afhentnings- og leveringsadresser, pakkemål og vælg din hastighed. Øjeblikkelig pris — ingen skjulte gebyrer.",
+  step2Title:"Vi henter", step2Desc:"Vores kurer henter ved din dør — eller aflever ved 12.000+ PAKKT Points i Europa og Asien-Stillehavsområdet.",
+  step3Title:"Leveret", step3Desc:"Realtidsopdateringer ved hvert scanpunkt. Fotodokumentation for levering. Modtager kan omlægge undervejs.",
+  netLabel:"Globalt netværk", netHeading:"Bygget til den lange distance",
+  netDesc:"14 luftfragthubs, 620+ jorddepoter og en specialbygget toldplatform der behandler angivelser på under 90 sekunder.",
+  netStat1:"Luftfragt-gateways", netStat2:"Depoter & hubs", netStat3:"PAKKT Points", netStat4:"Gns. toldbehandling",
+  bizLabel:"For erhverv", bizHeading:"Forsendelse i den skala din virksomhed kræver",
+  bizDesc:"Dedikeret kontostyring, mængderabatter, forhåndstoldbehandling og en udvikler-API der integreres på en eftermiddag.",
+  bizFeat1Title:"Forhandlede priser", bizFeat1Desc:"Volumenbaserede priser med kvartalsvise gennemgange og ingen minimumforpligtelse.",
+  bizFeat2Title:"REST & webhook API", bizFeat2Desc:"Labelgenerering, prisberegning, sporingsevents — alt programmatisk.",
+  bizFeat3Title:"Brandet sporingsside", bizFeat3Desc:"Dit logo, dit domæne, dine farver. Hvert leveringskontaktpunkt føles som dit.",
+  bizFeat4Title:"Told & compliance", bizFeat4Desc:"Forhåndsbehandling, HS-kodeklassifikation, toldestimering og elektroniske handelsdokumenter.",
+  bizCta:"Åbn en erhvervskonto",
+  susLabel:"Bæredygtighed", susHeading:"På vej mod nul",
+  susDesc:"Vi elektrificerer vores last-mile-flåder, investerer i bæredygtigt flybrændstof og kompenserer det vi endnu ikke kan eliminere.",
+  susStat1:"Last-mile-flåde<br>elektrificeret", susStat2:"Netto-nul<br>målår", susStat3:"CO₂-kompensation på<br>hver Express-forsendelse",
+  ctaHeading:"Få et øjeblikkeligt tilbud", ctaDesc:"Ingen tilmelding påkrævet. Indtast din rute og pakkedetaljer — vi viser alle tilgængelige tjenester med live-priser.",
+  ctaFrom:"Fra (by eller postnummer)", ctaTo:"Til (by eller postnummer)", ctaBtn:"Se priser",
+  footerAbout:"International ekspress levering og logistik. Registreret i England & Wales. Nr. 08234917.",
+  footShip:"Send", footQuote:"Få tilbud", footTrack:"Spor forsendelse", footPickup:"Planlæg afhentning", footPoints:"Find PAKKT Points", footCustoms:"Toldguide",
+  footOpenAcct:"Åbn en konto", footApi:"API-dokumentation", footEcom:"E-handelsintegrationer", footFulfilment:"Fulfillment-tjenester", footCases:"Casestudier",
+  footCompany:"Virksomhed", footAbout:"Om os", footPress:"Presse", footInvestors:"Investor relations",
+  footPrivacy:"Privatlivspolitik", footCookies:"Cookie-indstillinger", footTerms:"Vilkår og betingelser", footSlavery:"Erklæring om moderne slaveri", footTax:"Skattestrategi",
+  footCopy:"© 2026 PAKKT Holdings plc. Alle rettigheder forbeholdes."
+},
+pl: {
+  needHelp:"Potrzebujesz pomocy?", navServices:"Usługi", navNetwork:"Sieć", navBusiness:"Dla firm", navSustainability:"Zrównoważony rozwój", navCareers:"Kariera",
+  myAccount:"Moje konto", track:"Śledź", heroBadge:"Już w 192 krajach — dostawa tego samego dnia w 45 miastach",
+  heroLine1:"Twoja paczka.", heroLine2:"Gdziekolwiek na świecie.", heroLine3:"Niewiarygodnie szybko.",
+  heroSub:"Międzynarodowa przesyłka ekspresowa ze śledzeniem w czasie rzeczywistym, odprawą celną i obietnicą dostawy, której dotrzymujemy.",
+  getQuote:"Uzyskaj wycenę", ourServices:"Nasze usługi", trackTitle:"Śledź swoją przesyłkę",
+  trackSub:"Wprowadź do 10 numerów śledzenia, jeden na linię.", trackPlaceholder:"np. PKT-4829-1057-3842\nPKT-9201-4478-2910",
+  trackBtn:"Śledź przesyłkę", sysOp:"Wszystkie systemy działają", lastUpdated:"Ostatnia aktualizacja 2 min temu",
+  stat1Num:"2,1 mln", stat1Label:"Paczek dostarczanych dziennie", stat2Num:"192", stat2Label:"Kraje i terytoria",
+  stat3Num:"99,6%", stat3Label:"Wskaźnik terminowej dostawy", stat4Num:"48 tys.", stat4Label:"Członków zespołu na świecie",
+  svcHeading:"Wysyłaj na swój sposób", svcSub:"Od dokumentów po fracht — opcje dostawy z pełną widocznością na każdym punkcie kontrolnym.",
+  svcExpressTitle:"PAKKT Express", svcFastest:"Najszybszy", svcExpressDesc:"Międzynarodowa dostawa od drzwi do drzwi. Gwarantowany termin, odprawa celna, gwarancja zwrotu pieniędzy.",
+  svcExpress1:"1–3 dni robocze", svcExpress2:"Do 70 kg", svcExpress3:"Pełne śledzenie", learnMore:"Więcej informacji",
+  svcEconTitle:"PAKKT Economy", svcEconDesc:"Ekonomiczna wysyłka międzynarodowa dla mniej pilnych przesyłek. Ta sama niezawodność, łagodniejsza dla budżetu.",
+  svcEcon1:"4–8 dni roboczych", svcEcon2:"Do 300 kg", svcEcon3:"Śledzenie punktów kontrolnych",
+  svcFreightTitle:"PAKKT Fracht", svcFreightDesc:"Fracht morski, lotniczy i drogowy dla towarów paletowanych. FCL, LCL, logistyka projektowa.",
+  svcFreight1:"Lotniczy / Morski / Drogowy", svcFreight2:"Bez limitu wagi", svcFreight3:"Pośrednictwo celne",
+  svcSameDayTitle:"Tego samego dnia", svc45Cities:"45 miast", svcSameDayDesc:"Odbiór i dostawa w obszarze metropolitalnym w ciągu godzin. Śledzenie kuriera w czasie rzeczywistym.",
+  svcSameDay1:"2–6 godzin", svcSameDay2:"Do 30 kg", svcSameDay3:"GPS na żywo",
+  svcSupplyTitle:"Łańcuch dostaw", svcSupplyDesc:"Centra fulfillment, zarządzanie zapasami i obsługa zwrotów. Integracja z e-commerce przez API.",
+  svcSupply1:"68 hubów fulfillment", svcSupply2:"REST API", svcSupply3:"Portal zwrotów",
+  svcMedTitle:"Medyczny i Wrażliwy", svcMedDesc:"Logistyka z kontrolowaną temperaturą dla farmacji, diagnostyki i towarów łatwo psujących się. Zgodny z GDP.",
+  svcMed1:"2–8 °C / 15–25 °C", svcMed2:"Certyfikat GDP", svcMed3:"Łańcuch nadzoru",
+  howLabel:"Jak to działa", howHeading:"Wyślij w trzech krokach",
+  step1Title:"Zarezerwuj online", step1Desc:"Wprowadź adresy odbioru i dostawy, wymiary paczki i wybierz prędkość. Natychmiastowa cena — bez ukrytych opłat.",
+  step2Title:"Odbieramy", step2Desc:"Nasz kurier odbiera spod drzwi — lub zostaw w ponad 12 000 PAKKT Points w Europie i Azji-Pacyfiku.",
+  step3Title:"Dostarczone", step3Desc:"Aktualizacje w czasie rzeczywistym przy każdym skanowaniu. Zdjęcie jako dowód dostawy. Odbiorca może przekierować w trakcie.",
+  netLabel:"Globalna sieć", netHeading:"Zbudowana na długi dystans",
+  netDesc:"14 hubów lotniczych, ponad 620 depotów naziemnych i platforma celna przetwarzająca zgłoszenia w mniej niż 90 sekund.",
+  netStat1:"Bramy lotnicze", netStat2:"Depoty i huby", netStat3:"PAKKT Points", netStat4:"Śr. odprawa celna",
+  bizLabel:"Dla firm", bizHeading:"Wysyłki na skalę Twojego biznesu",
+  bizDesc:"Dedykowane zarządzanie kontem, ceny wolumenowe, wstępna odprawa celna i API dla deweloperów do integracji w jedno popołudnie.",
+  bizFeat1Title:"Wynegocjowane stawki", bizFeat1Desc:"Ceny oparte na wolumenie z kwartalnym przeglądem i bez minimalnego zobowiązania.",
+  bizFeat2Title:"API REST i webhook", bizFeat2Desc:"Generowanie etykiet, kalkulacja stawek, zdarzenia śledzenia — wszystko programistycznie.",
+  bizFeat3Title:"Brandowana strona śledzenia", bizFeat3Desc:"Twoje logo, Twoja domena, Twoje kolory. Każdy punkt kontaktu przy dostawie wygląda jak Twój.",
+  bizFeat4Title:"Cło i zgodność", bizFeat4Desc:"Wstępna odprawa, klasyfikacja kodów HS, szacowanie ceł i elektroniczne dokumenty handlowe.",
+  bizCta:"Otwórz konto firmowe",
+  susLabel:"Zrównoważony rozwój", susHeading:"W kierunku zera",
+  susDesc:"Elektryfikujemy floty ostatniej mili, inwestujemy w zrównoważone paliwo lotnicze i kompensujemy to, czego jeszcze nie możemy wyeliminować.",
+  susStat1:"Flota ostatniej mili<br>zelektryfikowana", susStat2:"Zero netto<br>rok docelowy", susStat3:"Kompensacja CO₂ przy<br>każdej przesyłce Express",
+  ctaHeading:"Natychmiastowa wycena", ctaDesc:"Bez rejestracji. Wprowadź trasę i dane paczki — pokażemy wszystkie dostępne usługi z cenami na żywo.",
+  ctaFrom:"Z (miasto lub kod pocztowy)", ctaTo:"Do (miasto lub kod pocztowy)", ctaBtn:"Zobacz ceny",
+  footerAbout:"Międzynarodowa przesyłka ekspresowa i logistyka. Zarejestrowana w Anglii i Walii. Nr 08234917.",
+  footShip:"Wyślij", footQuote:"Uzyskaj wycenę", footTrack:"Śledź przesyłkę", footPickup:"Zaplanuj odbiór", footPoints:"Znajdź PAKKT Points", footCustoms:"Przewodnik celny",
+  footOpenAcct:"Otwórz konto", footApi:"Dokumentacja API", footEcom:"Integracje e-commerce", footFulfilment:"Usługi fulfillment", footCases:"Studia przypadków",
+  footCompany:"Firma", footAbout:"O nas", footPress:"Prasa", footInvestors:"Relacje z inwestorami",
+  footPrivacy:"Polityka prywatności", footCookies:"Ustawienia plików cookie", footTerms:"Regulamin", footSlavery:"Oświadczenie o współczesnym niewolnictwie", footTax:"Strategia podatkowa",
+  footCopy:"© 2026 PAKKT Holdings plc. Wszelkie prawa zastrzeżone."
+},
+cs: {
+  needHelp:"Potřebujete pomoc?", navServices:"Služby", navNetwork:"Síť", navBusiness:"Pro firmy", navSustainability:"Udržitelnost", navCareers:"Kariéra",
+  myAccount:"Můj účet", track:"Sledovat", heroBadge:"Nyní ve 192 zemích — doručení ve stejný den ve 45 městech",
+  heroLine1:"Váš balík.", heroLine2:"Kamkoli na světě.", heroLine3:"Neuvěřitelně rychle.",
+  heroSub:"Mezinárodní expresní doručení se sledováním v reálném čase, celním odbavením a dodacím slibem, který dodržujeme.",
+  getQuote:"Získat nabídku", ourServices:"Naše služby", trackTitle:"Sledujte svou zásilku",
+  trackSub:"Zadejte až 10 sledovacích čísel, jedno na řádek.", trackPlaceholder:"např. PKT-4829-1057-3842\nPKT-9201-4478-2910",
+  trackBtn:"Sledovat zásilku", sysOp:"Všechny systémy v provozu", lastUpdated:"Poslední aktualizace před 2 min",
+  stat1Num:"2,1 mil.", stat1Label:"Balíků doručeno denně", stat2Num:"192", stat2Label:"Zemí a území",
+  stat3Num:"99,6 %", stat3Label:"Míra včasného doručení", stat4Num:"48 tis.", stat4Label:"Členů týmu po celém světě",
+  svcHeading:"Posílejte po svém", svcSub:"Od dokumentů po náklad — časované možnosti doručení s plnou viditelností na každém kontrolním bodě.",
+  svcExpressTitle:"PAKKT Express", svcFastest:"Nejrychlejší", svcExpressDesc:"Mezinárodní doručení od dveří ke dveřím. Časově definované, proclené, s garancí vrácení peněz.",
+  svcExpress1:"1–3 pracovní dny", svcExpress2:"Do 70 kg", svcExpress3:"Úplné sledování", learnMore:"Zjistit více",
+  svcEconTitle:"PAKKT Economy", svcEconDesc:"Cenově výhodná mezinárodní přeprava pro méně urgentní zásilky. Stejná spolehlivost, šetrnější k rozpočtu.",
+  svcEcon1:"4–8 pracovních dnů", svcEcon2:"Do 300 kg", svcEcon3:"Sledování na kontrolních bodech",
+  svcFreightTitle:"PAKKT Náklad", svcFreightDesc:"Námořní, letecká a silniční přeprava paletizovaného zboží. FCL, LCL, projektová logistika.",
+  svcFreight1:"Letecky / Námořně / Silničně", svcFreight2:"Bez váhového limitu", svcFreight3:"Celní zprostředkování",
+  svcSameDayTitle:"Stejný den", svc45Cities:"45 měst", svcSameDayDesc:"Vyzvednutí a doručení v rámci metropolitní oblasti během hodin. Sledování kurýra v reálném čase.",
+  svcSameDay1:"2–6 hodin", svcSameDay2:"Do 30 kg", svcSameDay3:"GPS živě",
+  svcSupplyTitle:"Dodavatelský řetězec", svcSupplyDesc:"Fulfillment centra, řízení zásob a správa reklamací. Napojení na váš e-commerce přes API.",
+  svcSupply1:"68 fulfillment hubů", svcSupply2:"REST API", svcSupply3:"Portál pro vrácení",
+  svcMedTitle:"Zdravotnický a Citlivý", svcMedDesc:"Logistika s řízenou teplotou pro farma, diagnostiku a zboží podléhající zkáze. Kompatibilní s GDP.",
+  svcMed1:"2–8 °C / 15–25 °C", svcMed2:"Certifikát GDP", svcMed3:"Řetěz dohledu",
+  howLabel:"Jak to funguje", howHeading:"Posílejte ve třech krocích",
+  step1Title:"Objednejte online", step1Desc:"Zadejte adresy pro vyzvednutí a doručení, rozměry balíku a vyberte rychlost. Okamžitá cena — žádné skryté poplatky.",
+  step2Title:"Vyzvedneme", step2Desc:"Náš kurýr vyzvedne u vašich dveří — nebo odevzdejte na 12 000+ PAKKT Points v Evropě a Asii-Pacifiku.",
+  step3Title:"Doručeno", step3Desc:"Aktualizace v reálném čase při každém skenování. Foto jako důkaz doručení. Příjemce může přesměrovat cestou.",
+  netLabel:"Globální síť", netHeading:"Postavená na dlouhé vzdálenosti",
+  netDesc:"14 leteckých hubů, více než 620 pozemních dep a celní platforma zpracovávající deklarace za méně než 90 sekund.",
+  netStat1:"Letecké brány", netStat2:"Depa a huby", netStat3:"PAKKT Points", netStat4:"Prům. celní odbavení",
+  bizLabel:"Pro firmy", bizHeading:"Přeprava v měřítku, které vaše firma vyžaduje",
+  bizDesc:"Dedikovaná správa účtu, množstevní slevy, předběžné celní odbavení a vývojářské API integrovatelné za jedno odpoledne.",
+  bizFeat1Title:"Vyjednané sazby", bizFeat1Desc:"Ceny založené na objemu s čtvrtletními revizemi a bez minimálního závazku.",
+  bizFeat2Title:"REST a webhook API", bizFeat2Desc:"Generování štítků, výpočet sazeb, události sledování — vše programaticky.",
+  bizFeat3Title:"Brandovaná stránka sledování", bizFeat3Desc:"Vaše logo, vaše doména, vaše barvy. Každý bod kontaktu při doručení vypadá jako váš.",
+  bizFeat4Title:"Clo a compliance", bizFeat4Desc:"Předběžné odbavení, klasifikace kódů HS, odhad cel a elektronické obchodní dokumenty.",
+  bizCta:"Otevřít firemní účet",
+  susLabel:"Udržitelnost", susHeading:"Směrem k nule",
+  susDesc:"Elektrifikujeme flotily poslední míle, investujeme do udržitelného leteckého paliva a kompenzujeme to, co zatím nemůžeme eliminovat.",
+  susStat1:"Flotila poslední míle<br>elektrifikovaná", susStat2:"Nulové emise<br>cílový rok", susStat3:"Kompenzace CO₂ u<br>každé Express zásilky",
+  ctaHeading:"Okamžitá nabídka", ctaDesc:"Bez registrace. Zadejte trasu a detaily balíku — ukážeme všechny dostupné služby s cenami v reálném čase.",
+  ctaFrom:"Z (město nebo PSČ)", ctaTo:"Do (město nebo PSČ)", ctaBtn:"Zobrazit ceny",
+  footerAbout:"Mezinárodní expresní doručení a logistika. Registrováno v Anglii a Walesu. Č. 08234917.",
+  footShip:"Odeslat", footQuote:"Získat nabídku", footTrack:"Sledovat zásilku", footPickup:"Naplánovat vyzvednutí", footPoints:"Najít PAKKT Points", footCustoms:"Celní průvodce",
+  footOpenAcct:"Otevřít účet", footApi:"Dokumentace API", footEcom:"E-commerce integrace", footFulfilment:"Fulfillment služby", footCases:"Případové studie",
+  footCompany:"Společnost", footAbout:"O nás", footPress:"Tisk", footInvestors:"Vztahy s investory",
+  footPrivacy:"Zásady ochrany osobních údajů", footCookies:"Nastavení cookies", footTerms:"Obchodní podmínky", footSlavery:"Prohlášení o moderním otroctví", footTax:"Daňová strategie",
+  footCopy:"© 2026 PAKKT Holdings plc. Všechna práva vyhrazena."
+},
+ro: {
+  needHelp:"Aveți nevoie de ajutor?", navServices:"Servicii", navNetwork:"Rețea", navBusiness:"Afaceri", navSustainability:"Sustenabilitate", navCareers:"Cariere",
+  myAccount:"Contul meu", track:"Urmărire", heroBadge:"Acum în 192 de țări — livrare în aceeași zi în 45 de orașe",
+  heroLine1:"Coletul tău.", heroLine2:"Oriunde pe pământ.", heroLine3:"Incredibil de rapid.",
+  heroSub:"Livrare expresă internațională cu urmărire în timp real, vămuire și o promisiune de livrare pe care o respectăm.",
+  getQuote:"Solicită ofertă", ourServices:"Serviciile noastre", trackTitle:"Urmărește-ți expedierea",
+  trackSub:"Introdu până la 10 numere de urmărire, câte unul pe linie.", trackPlaceholder:"ex. PKT-4829-1057-3842\nPKT-9201-4478-2910",
+  trackBtn:"Urmărește expedierea", sysOp:"Toate sistemele funcționează", lastUpdated:"Ultima actualizare acum 2 min",
+  stat1Num:"2,1 mil.", stat1Label:"Colete livrate zilnic", stat2Num:"192", stat2Label:"Țări și teritorii",
+  stat3Num:"99,6%", stat3Label:"Rată de livrare la timp", stat4Num:"48.000", stat4Label:"Membri ai echipei în lume",
+  svcHeading:"Expediază în felul tău", svcSub:"De la documente la marfă — opțiuni de livrare cronometrate cu vizibilitate completă la fiecare punct de control.",
+  svcExpressTitle:"PAKKT Express", svcFastest:"Cel mai rapid", svcExpressDesc:"Livrare internațională ușă la ușă. Termen definit, vămuită, cu garanție de rambursare.",
+  svcExpress1:"1–3 zile lucrătoare", svcExpress2:"Până la 70 kg", svcExpress3:"Urmărire completă", learnMore:"Află mai mult",
+  svcEconTitle:"PAKKT Economy", svcEconDesc:"Expediere internațională accesibilă pentru colete mai puțin urgente. Aceeași fiabilitate, mai blândă cu bugetul.",
+  svcEcon1:"4–8 zile lucrătoare", svcEcon2:"Până la 300 kg", svcEcon3:"Urmărire la puncte de control",
+  svcFreightTitle:"PAKKT Cargo", svcFreightDesc:"Soluții de transport maritim, aerian și rutier pentru mărfuri paletizate. FCL, LCL, logistică de proiect.",
+  svcFreight1:"Aerian / Maritim / Rutier", svcFreight2:"Fără limită de greutate", svcFreight3:"Brokeraj vamal",
+  svcSameDayTitle:"În aceeași zi", svc45Cities:"45 de orașe", svcSameDayDesc:"Ridicare și livrare în zona metropolitană în câteva ore. Urmărire curier în timp real.",
+  svcSameDay1:"2–6 ore", svcSameDay2:"Până la 30 kg", svcSameDay3:"GPS în direct",
+  svcSupplyTitle:"Lanț de aprovizionare", svcSupplyDesc:"Centre de fulfillment, gestionare stocuri și procesare returnări. Integrare e-commerce prin API.",
+  svcSupply1:"68 hub-uri de fulfillment", svcSupply2:"API REST", svcSupply3:"Portal de returnare",
+  svcMedTitle:"Medical și Sensibil", svcMedDesc:"Logistică cu temperatură controlată pentru farmaceutice, diagnostic și perisabile. Conform GDP.",
+  svcMed1:"2–8 °C / 15–25 °C", svcMed2:"Certificat GDP", svcMed3:"Lanț de custodie",
+  howLabel:"Cum funcționează", howHeading:"Expediază în trei pași",
+  step1Title:"Rezervă online", step1Desc:"Introdu adresele de ridicare și livrare, dimensiunile coletului și alege viteza. Preț instant — fără taxe ascunse.",
+  step2Title:"Ridicăm noi", step2Desc:"Curierul nostru ridică de la ușa ta — sau predă la peste 12.000 PAKKT Points în Europa și Asia-Pacific.",
+  step3Title:"Livrat", step3Desc:"Actualizări în timp real la fiecare punct de scanare. Dovadă foto a livrării. Destinatarul poate reprograma pe traseu.",
+  netLabel:"Rețea globală", netHeading:"Construită pentru distanțe lungi",
+  netDesc:"14 hub-uri aviație, peste 620 depozite și o platformă vamală care procesează declarații în sub 90 de secunde.",
+  netStat1:"Porți aeriene", netStat2:"Depozite și hub-uri", netStat3:"PAKKT Points", netStat4:"Vămuire medie",
+  bizLabel:"Pentru afaceri", bizHeading:"Expediere la scara pe care afacerea ta o cere",
+  bizDesc:"Management dedicat de cont, prețuri pe volum, pre-vămuire și un API pentru dezvoltatori integrabil într-o după-amiază.",
+  bizFeat1Title:"Tarife negociate", bizFeat1Desc:"Prețuri bazate pe volum cu revizuiri trimestriale și fără angajament minim.",
+  bizFeat2Title:"API REST și webhook", bizFeat2Desc:"Generare etichete, calcul tarife, evenimente de urmărire — totul programatic.",
+  bizFeat3Title:"Pagină de urmărire personalizată", bizFeat3Desc:"Logo-ul tău, domeniul tău, culorile tale. Fiecare punct de contact la livrare arată ca al tău.",
+  bizFeat4Title:"Vamă și conformitate", bizFeat4Desc:"Pre-vămuire, clasificare coduri HS, estimare taxe și documente comerciale electronice.",
+  bizCta:"Deschide un cont de afaceri",
+  susLabel:"Sustenabilitate", susHeading:"Spre zero emisii",
+  susDesc:"Electrificăm flotele de ultimul kilometru, investim în combustibil aviatic sustenabil și compensăm ce nu putem elimina încă.",
+  susStat1:"Flotă ultimul km<br>electrificată", susStat2:"Zero net<br>an țintă", susStat3:"Compensare CO₂ la<br>fiecare expediere Express",
+  ctaHeading:"Ofertă instantanee", ctaDesc:"Fără înregistrare. Introdu ruta și detaliile coletului — afișăm toate serviciile cu prețuri live.",
+  ctaFrom:"De la (oraș sau cod poștal)", ctaTo:"Către (oraș sau cod poștal)", ctaBtn:"Vezi prețurile",
+  footerAbout:"Livrare expresă internațională și logistică. Înregistrată în Anglia și Țara Galilor. Nr. 08234917.",
+  footShip:"Expediază", footQuote:"Solicită ofertă", footTrack:"Urmărește expedierea", footPickup:"Programează ridicarea", footPoints:"Găsește PAKKT Points", footCustoms:"Ghid vamal",
+  footOpenAcct:"Deschide un cont", footApi:"Documentație API", footEcom:"Integrări e-commerce", footFulfilment:"Servicii de fulfillment", footCases:"Studii de caz",
+  footCompany:"Companie", footAbout:"Despre noi", footPress:"Presă", footInvestors:"Relații cu investitorii",
+  footPrivacy:"Politica de confidențialitate", footCookies:"Setări cookie-uri", footTerms:"Termeni și condiții", footSlavery:"Declarație privind sclavia modernă", footTax:"Strategie fiscală",
+  footCopy:"© 2026 PAKKT Holdings plc. Toate drepturile rezervate."
+},
+hu: {
+  needHelp:"Segítségre van szüksége?", navServices:"Szolgáltatások", navNetwork:"Hálózat", navBusiness:"Üzleti", navSustainability:"Fenntarthatóság", navCareers:"Karrier",
+  myAccount:"Fiókom", track:"Nyomon követés", heroBadge:"Már 192 országban — aznapi kézbesítés 45 városban",
+  heroLine1:"A csomagod.", heroLine2:"A világ bármely pontjára.", heroLine3:"Hihetetlenül gyorsan.",
+  heroSub:"Nemzetközi expressz kézbesítés valós idejű nyomon követéssel, vámkezeléssel és betartott szállítási ígérettel.",
+  getQuote:"Ajánlatot kérek", ourServices:"Szolgáltatásaink", trackTitle:"Kövesd nyomon a küldeményed",
+  trackSub:"Adj meg legfeljebb 10 nyomkövetési számot, soronként egyet.", trackPlaceholder:"pl. PKT-4829-1057-3842\nPKT-9201-4478-2910",
+  trackBtn:"Küldemény nyomon követése", sysOp:"Minden rendszer működik", lastUpdated:"Utoljára frissítve 2 perce",
+  stat1Num:"2,1 M", stat1Label:"Naponta kézbesített csomag", stat2Num:"192", stat2Label:"Ország és terület",
+  stat3Num:"99,6%", stat3Label:"Időben kézbesítési arány", stat4Num:"48 ezer", stat4Label:"Csapattag világszerte",
+  svcHeading:"Küldj a te módodon", svcSub:"Dokumentumoktól a szállítmányig — időzített kézbesítési lehetőségek teljes átláthatósággal.",
+  svcExpressTitle:"PAKKT Express", svcFastest:"Leggyorsabb", svcExpressDesc:"Nemzetközi háztól házig kézbesítés. Határidős, vámkezelt, pénzvisszafizetési garanciával.",
+  svcExpress1:"1–3 munkanap", svcExpress2:"Max. 70 kg", svcExpress3:"Teljes nyomon követés", learnMore:"Tovább",
+  svcEconTitle:"PAKKT Economy", svcEconDesc:"Költséghatékony nemzetközi szállítás kevésbé sürgős küldeményekhez. Ugyanaz a megbízhatóság, kíméletesebb a költségvetésnek.",
+  svcEcon1:"4–8 munkanap", svcEcon2:"Max. 300 kg", svcEcon3:"Ellenőrzőpont-nyomkövetés",
+  svcFreightTitle:"PAKKT Cargo", svcFreightDesc:"Tengeri, légi és közúti szállítmányozás raklapozott áruhoz. FCL, LCL, projektlogisztika.",
+  svcFreight1:"Légi / Tengeri / Közúti", svcFreight2:"Nincs súlykorlát", svcFreight3:"Vámügynökség",
+  svcSameDayTitle:"Aznapi kézbesítés", svc45Cities:"45 város", svcSameDayDesc:"Felvétel és kézbesítés nagyvárosi területen órák alatt. Valós idejű futárkövetés.",
+  svcSameDay1:"2–6 óra", svcSameDay2:"Max. 30 kg", svcSameDay3:"Élő GPS",
+  svcSupplyTitle:"Ellátási lánc", svcSupplyDesc:"Fulfillment központok, készletkezelés és visszáru-feldolgozás. E-kereskedelmi integráció API-n keresztül.",
+  svcSupply1:"68 fulfillment hub", svcSupply2:"REST API", svcSupply3:"Visszáru portál",
+  svcMedTitle:"Orvosi és Érzékeny", svcMedDesc:"Hőmérséklet-szabályozott logisztika gyógyszer-, diagnosztikai és romlandó árukhoz. GDP-kompatibilis.",
+  svcMed1:"2–8 °C / 15–25 °C", svcMed2:"GDP tanúsított", svcMed3:"Felügyeleti lánc",
+  howLabel:"Hogyan működik", howHeading:"Küldj három lépésben",
+  step1Title:"Foglalj online", step1Desc:"Add meg a felvételi és kézbesítési címet, a csomag méreteit és válassz sebességet. Azonnali ár — rejtett díjak nélkül.",
+  step2Title:"Felvesszük", step2Desc:"Futárunk felveszi az ajtódnál — vagy add le 12.000+ PAKKT Point egyikénél Európában és Ázsia-Csendes-óceánban.",
+  step3Title:"Kézbesítve", step3Desc:"Valós idejű frissítések minden szkennelési pontnál. Fotós kézbesítési igazolás. A címzett átirányíthatja útközben.",
+  netLabel:"Globális hálózat", netHeading:"Hosszú távra építve",
+  netDesc:"14 légi hub, 620+ földi raktár és egy vámplatform, amely 90 másodperc alatt dolgozza fel a nyilatkozatokat.",
+  netStat1:"Légi kapuk", netStat2:"Raktárak és hubok", netStat3:"PAKKT Points", netStat4:"Átl. vámkezelés",
+  bizLabel:"Üzleti ügyfeleknek", bizHeading:"Szállítás a vállalkozásod által igényelt méretben",
+  bizDesc:"Dedikált fiókkezelés, mennyiségi árazás, előzetes vámkezelés és fejlesztői API, amely egy délután alatt integrálható.",
+  bizFeat1Title:"Egyeztetett díjszabás", bizFeat1Desc:"Mennyiségalapú árazás negyedéves felülvizsgálattal és minimális kötelezettség nélkül.",
+  bizFeat2Title:"REST és webhook API", bizFeat2Desc:"Címkegenerálás, díjszámítás, nyomkövetési események — minden programozottan.",
+  bizFeat3Title:"Márkázott nyomkövetési oldal", bizFeat3Desc:"A te logód, a te domained, a te színeid. Minden kézbesítési érintkezési pont a tiédnek tűnik.",
+  bizFeat4Title:"Vám és megfelelőség", bizFeat4Desc:"Előzetes kezelés, HS-kód besorolás, vámbecslés és elektronikus kereskedelmi dokumentumok.",
+  bizCta:"Üzleti fiók nyitása",
+  susLabel:"Fenntarthatóság", susHeading:"A nulla felé",
+  susDesc:"Elektrifikáljuk az utolsó mérföldes flottáinkat, fenntartható repülőgép-üzemanyagba fektetünk, és kompenzáljuk, amit még nem tudunk kiküszöbölni.",
+  susStat1:"Utolsó mérföldes flotta<br>elektrifikálva", susStat2:"Nettó nulla<br>célév", susStat3:"CO₂-kompenzáció<br>minden Express küldeménynél",
+  ctaHeading:"Azonnali ajánlat", ctaDesc:"Regisztráció nélkül. Add meg az útvonalat és a csomag adatait — megmutatjuk az összes elérhető szolgáltatást élő árakkal.",
+  ctaFrom:"Honnan (város vagy irányítószám)", ctaTo:"Hová (város vagy irányítószám)", ctaBtn:"Árak megtekintése",
+  footerAbout:"Nemzetközi expressz kézbesítés és logisztika. Bejegyezve Angliában és Walesben. Szám: 08234917.",
+  footShip:"Küldés", footQuote:"Ajánlat kérése", footTrack:"Küldemény követése", footPickup:"Felvétel ütemezése", footPoints:"PAKKT Points keresése", footCustoms:"Vám útmutató",
+  footOpenAcct:"Fiók nyitása", footApi:"API dokumentáció", footEcom:"E-kereskedelmi integrációk", footFulfilment:"Fulfillment szolgáltatások", footCases:"Esettanulmányok",
+  footCompany:"Cég", footAbout:"Rólunk", footPress:"Sajtó", footInvestors:"Befektetői kapcsolatok",
+  footPrivacy:"Adatvédelmi irányelvek", footCookies:"Cookie beállítások", footTerms:"Általános szerződési feltételek", footSlavery:"Nyilatkozat a modern rabszolgaságról", footTax:"Adóstratégia",
+  footCopy:"© 2026 PAKKT Holdings plc. Minden jog fenntartva."
+},
+si: {
+  needHelp:"Potrebujete pomoč?", navServices:"Storitve", navNetwork:"Omrežje", navBusiness:"Za podjetja", navSustainability:"Trajnostnost", navCareers:"Kariera",
+  myAccount:"Moj račun", track:"Sledi", heroBadge:"Zdaj v 192 državah — dostava isti dan v 45 mestih",
+  heroLine1:"Vaš paket.", heroLine2:"Kjerkoli na svetu.", heroLine3:"Neverjetno hitro.",
+  heroSub:"Mednarodna ekspresna dostava s sledenjem v realnem času, carinjenjem in dostavno obljubo, ki jo držimo.",
+  getQuote:"Pridobite ponudbo", ourServices:"Naše storitve", trackTitle:"Sledite svoji pošiljki",
+  trackSub:"Vnesite do 10 številk za sledenje, eno na vrstico.", trackPlaceholder:"npr. PKT-4829-1057-3842\nPKT-9201-4478-2910",
+  trackBtn:"Sledi pošiljki", sysOp:"Vsi sistemi delujejo", lastUpdated:"Nazadnje posodobljeno pred 2 min",
+  stat1Num:"2,1 mio.", stat1Label:"Paketov dostavljenih dnevno", stat2Num:"192", stat2Label:"Držav in ozemelj",
+  stat3Num:"99,6 %", stat3Label:"Stopnja pravočasne dostave", stat4Num:"48.000", stat4Label:"Članov ekipe po svetu",
+  svcHeading:"Pošiljajte po svoje", svcSub:"Od dokumentov do tovora — časovno opredeljene možnosti dostave s popolno preglednostjo.",
+  svcExpressTitle:"PAKKT Express", svcFastest:"Najhitrejši", svcExpressDesc:"Mednarodna dostava od vrat do vrat. Časovno opredeljena, ocarinjena, z garancijo vračila denarja.",
+  svcExpress1:"1–3 delovne dni", svcExpress2:"Do 70 kg", svcExpress3:"Polno sledenje", learnMore:"Več informacij",
+  svcEconTitle:"PAKKT Economy", svcEconDesc:"Cenovno ugodna mednarodna pošiljka za manj nujne pošiljke. Enaka zanesljivost, nežnejša za proračun.",
+  svcEcon1:"4–8 delovnih dni", svcEcon2:"Do 300 kg", svcEcon3:"Sledenje na kontrolnih točkah",
+  svcFreightTitle:"PAKKT Tovor", svcFreightDesc:"Pomorske, zračne in cestne rešitve za paletizirano blago. FCL, LCL, projektna logistika.",
+  svcFreight1:"Zračno / Pomorsko / Cestno", svcFreight2:"Brez omejitve teže", svcFreight3:"Carinsko posredovanje",
+  svcSameDayTitle:"Isti dan", svc45Cities:"45 mest", svcSameDayDesc:"Prevzem in dostava v mestnem območju v urah. Sledenje kurirja v realnem času.",
+  svcSameDay1:"2–6 ur", svcSameDay2:"Do 30 kg", svcSameDay3:"GPS v živo",
+  svcSupplyTitle:"Oskrbovalna veriga", svcSupplyDesc:"Centri za izpolnitev naročil, upravljanje zalog in obdelava vračil. Integracija z e-trgovino prek API.",
+  svcSupply1:"68 fulfillment vozlišč", svcSupply2:"REST API", svcSupply3:"Portal za vračila",
+  svcMedTitle:"Medicinski in Občutljiv", svcMedDesc:"Logistika z nadzorovano temperaturo za farmacijo, diagnostiko in pokvarljivo blago. Skladno z GDP.",
+  svcMed1:"2–8 °C / 15–25 °C", svcMed2:"Certifikat GDP", svcMed3:"Veriga skrbništva",
+  howLabel:"Kako deluje", howHeading:"Pošljite v treh korakih",
+  step1Title:"Rezervirajte na spletu", step1Desc:"Vnesite naslova za prevzem in dostavo, mere paketa in izberite hitrost. Takojšnja cena — brez skritih stroškov.",
+  step2Title:"Prevzamemo", step2Desc:"Naš kurir prevzame pri vaših vratih — ali oddajte na 12.000+ PAKKT Points v Evropi in Aziji-Pacifiku.",
+  step3Title:"Dostavljeno", step3Desc:"Posodobitve v realnem času na vsaki točki skeniranja. Foto dokaz dostave. Prejemnik lahko preusmeri med potjo.",
+  netLabel:"Globalno omrežje", netHeading:"Zgrajeno za dolge razdalje",
+  netDesc:"14 letalskih vozlišč, 620+ kopenskih skladišč in carinska platforma, ki deklaracije obdela v manj kot 90 sekundah.",
+  netStat1:"Letalska vrata", netStat2:"Skladišča in vozlišča", netStat3:"PAKKT Points", netStat4:"Povpr. carinjenje",
+  bizLabel:"Za podjetja", bizHeading:"Pošiljanje v obsegu, ki ga vaše podjetje zahteva",
+  bizDesc:"Namensko upravljanje računa, količinski popusti, predhodna carinska obdelava in razvijalski API za integracijo v enem popoldnevu.",
+  bizFeat1Title:"Dogovorjene tarife", bizFeat1Desc:"Cene na podlagi obsega s četrtletnimi pregledi in brez minimalne obveznosti.",
+  bizFeat2Title:"REST in webhook API", bizFeat2Desc:"Generiranje nalepk, izračun tarif, dogodki sledenja — vse programsko.",
+  bizFeat3Title:"Brendirana stran za sledenje", bizFeat3Desc:"Vaš logotip, vaša domena, vaše barve. Vsaka stična točka pri dostavi je vaša.",
+  bizFeat4Title:"Carina in skladnost", bizFeat4Desc:"Predhodna obdelava, klasifikacija kod HS, ocena dajatev in elektronski trgovinski dokumenti.",
+  bizCta:"Odprite poslovni račun",
+  susLabel:"Trajnostnost", susHeading:"Proti ničli",
+  susDesc:"Elektrificiramo flote zadnjega kilometra, vlagamo v trajnostno letalsko gorivo in kompenziramo, kar še ne moremo odpraviti.",
+  susStat1:"Flota zadnjega km<br>elektrificirana", susStat2:"Neto nič<br>ciljno leto", susStat3:"Ogljični izravnava pri<br>vsaki Express pošiljki",
+  ctaHeading:"Takojšnja ponudba", ctaDesc:"Brez registracije. Vnesite pot in podrobnosti paketa — prikazali bomo vse razpoložljive storitve s cenami v živo.",
+  ctaFrom:"Od (mesto ali poštna številka)", ctaTo:"Do (mesto ali poštna številka)", ctaBtn:"Prikaži cene",
+  footerAbout:"Mednarodna ekspresna dostava in logistika. Registrirano v Angliji in Walesu. Št. 08234917.",
+  footShip:"Pošlji", footQuote:"Pridobi ponudbo", footTrack:"Sledi pošiljki", footPickup:"Načrtuj prevzem", footPoints:"Najdi PAKKT Points", footCustoms:"Carinski vodnik",
+  footOpenAcct:"Odpri račun", footApi:"API dokumentacija", footEcom:"E-trgovinske integracije", footFulfilment:"Storitve izpolnjevanja", footCases:"Študije primerov",
+  footCompany:"Podjetje", footAbout:"O nas", footPress:"Mediji", footInvestors:"Odnosi z vlagatelji",
+  footPrivacy:"Politika zasebnosti", footCookies:"Nastavitve piškotkov", footTerms:"Pogoji uporabe", footSlavery:"Izjava o sodobnem suženjstvu", footTax:"Davčna strategija",
+  footCopy:"© 2026 PAKKT Holdings plc. Vse pravice pridržane."
+},
+ie: {
+  needHelp:"An bhfuil cabhair uait?", navServices:"Seirbhísí", navNetwork:"Líonra", navBusiness:"Gnó", navSustainability:"Inbhuanaitheacht", navCareers:"Gairmeacha",
+  myAccount:"Mo chuntas", track:"Rianú", heroBadge:"Anois i 192 tír — seachadadh an lá céanna i 45 cathair",
+  heroLine1:"Do bheartán.", heroLine2:"Áit ar bith ar domhan.", heroLine3:"Thar a bheith gasta.",
+  heroSub:"Seachadadh idirnáisiúnta sainchurtha le rianú fíor-ama, imréiteach custam agus gealltanas seachadta a chomhlíonaimid.",
+  getQuote:"Faigh meastachán", ourServices:"Ár seirbhísí", trackTitle:"Rian do sheoladh",
+  trackSub:"Iontráil suas le 10 n-uimhir rianaithe, ceann in aghaidh na líne.", trackPlaceholder:"m.sh. PKT-4829-1057-3842\nPKT-9201-4478-2910",
+  trackBtn:"Rian an seoladh", sysOp:"Gach córas ag obair", lastUpdated:"Nuashonraithe 2 nóim ó shin",
+  stat1Num:"2.1M", stat1Label:"Beartáin seachadta go laethúil", stat2Num:"192", stat2Label:"Tíortha agus críocha",
+  stat3Num:"99.6%", stat3Label:"Ráta seachadta in am", stat4Num:"48K", stat4Label:"Baill foirne ar fud an domhain",
+  svcHeading:"Seol ar do bhealach féin", svcSub:"Ó cháipéisí go lasta — roghanna seachadta ama le hinfheictheacht iomlán ag gach pointe seiceála.",
+  svcExpressTitle:"PAKKT Express", svcFastest:"Is tapúla", svcExpressDesc:"Seachadadh idirnáisiúnta doras go doras. Am-shainithe, imréitithe custam, le ráthaíocht airgid ar ais.",
+  svcExpress1:"1–3 lá gnó", svcExpress2:"Suas le 70 kg", svcExpress3:"Rianú iomlán", learnMore:"Tuilleadh eolais",
+  svcEconTitle:"PAKKT Economy", svcEconDesc:"Seoladh idirnáisiúnta costéifeachtúil le haghaidh seoltaí nach bhfuil chomh práinneach.",
+  svcEcon1:"4–8 lá gnó", svcEcon2:"Suas le 300 kg", svcEcon3:"Rianú seicphointe",
+  svcFreightTitle:"PAKKT Lasta", svcFreightDesc:"Réitigh lasta muirí, aeir agus bóthair do lastas pallaitaithe. FCL, LCL, lóistíocht tionscadail.",
+  svcFreight1:"Aer / Muir / Bóthar", svcFreight2:"Gan teorainn meáchain", svcFreight3:"Bróicéireacht custam",
+  svcSameDayTitle:"An lá céanna", svc45Cities:"45 cathair", svcSameDayDesc:"Bailiú agus seachadadh sa cheantar cathrach laistigh d'uaireanta. Rianú fíor-ama ar an gcúiréir.",
+  svcSameDay1:"2–6 uair", svcSameDay2:"Suas le 30 kg", svcSameDay3:"GPS beo",
+  svcSupplyTitle:"Slabhra soláthair", svcSupplyDesc:"Ionaid chomhlíonta, bainistíocht fardail agus próiseáil tuairisceán. Comhtháthú ríomhthráchtála trí API.",
+  svcSupply1:"68 mol comhlíonta", svcSupply2:"REST API", svcSupply3:"Tairseach tuairisceán",
+  svcMedTitle:"Leighis & Íogair", svcMedDesc:"Lóistíocht teocht-rialaithe don chógaisíocht, diagnóisic agus earraí meatacha. Comhlíontach le GDP.",
+  svcMed1:"2–8 °C / 15–25 °C", svcMed2:"Deimhnithe GDP", svcMed3:"Slabhra coimeádta",
+  howLabel:"Conas a oibríonn sé", howHeading:"Seol i dtrí chéim",
+  step1Title:"Cuir in áirithe ar líne", step1Desc:"Iontráil seoltaí bailithe agus seachadta, toisí an bheartáin agus roghnaigh do luas. Praghas láithreach.",
+  step2Title:"Bailímid", step2Desc:"Bailíonn ár gcúiréir ó do dhoras — nó fág ag 12,000+ PAKKT Points san Eoraip agus san Áise-Aigéan Ciúin.",
+  step3Title:"Seachadta", step3Desc:"Nuashonruithe fíor-ama ag gach pointe scanadh. Cruthúnas grianghraif seachadta. Féadann an faighteoir atreorú ar an mbealach.",
+  netLabel:"Líonra domhanda", netHeading:"Tógtha don fhadtréimhse",
+  netDesc:"14 mol eitlíochta, 620+ stóras talún agus ardán custam a phróiseálann dearbhuithe i bhfaoi 90 soicind.",
+  netStat1:"Geataí eitlíochta", netStat2:"Stórais & moil", netStat3:"PAKKT Points", netStat4:"Meán-imréiteach custam",
+  bizLabel:"Do ghnó", bizHeading:"Seoladh ar an scála a éilíonn do ghnó",
+  bizDesc:"Bainistíocht cuntais tiomnaithe, praghsáil toirte, réamh-imréiteach custam agus API forbróra atá inchomhtháite i ndiaidh tráthnóna amháin.",
+  bizFeat1Title:"Rátaí caibidlithe", bizFeat1Desc:"Praghsáil bunaithe ar thoirt le hathbhreithnithe ráithiúla agus gan íoscheanglais.",
+  bizFeat2Title:"REST & webhook API", bizFeat2Desc:"Giniúint lipéad, ríomh rátaí, imeachtaí rianaithe — go léir go ríomhchláraithe.",
+  bizFeat3Title:"Leathanach rianaithe brandáilte", bizFeat3Desc:"Do lógó, do fhearann, do dhathanna. Mothaíonn gach pointe teagmhála seachadta cosúil leat féin.",
+  bizFeat4Title:"Custam & comhlíonadh", bizFeat4Desc:"Réamh-imréiteach, aicmiú cóid HS, meastachán dleachtanna agus doiciméid trádála leictreonacha.",
+  bizCta:"Oscail cuntas gnó",
+  susLabel:"Inbhuanaitheacht", susHeading:"Ag bogadh i dtreo nialais",
+  susDesc:"Táimid ag leictriú ár bhflíteanna míle deiridh, ag infheistiú i mbreosla eitlíochta inbhuanaithe agus ag fritháireamh a bhfuil fágtha.",
+  susStat1:"Flít míle deiridh<br>leictrithe", susStat2:"Glan-nialas<br>bliain sprice", susStat3:"Fritháireamh carbóin ar<br>gach seoladh Express",
+  ctaHeading:"Meastachán láithreach", ctaDesc:"Gan clárú. Iontráil do bhealach agus sonraí beartáin — taispeánfaimid gach seirbhís le praghsanna beo.",
+  ctaFrom:"Ó (cathair nó cód poist)", ctaTo:"Go (cathair nó cód poist)", ctaBtn:"Féach ar phraghsanna",
+  footerAbout:"Seachadadh sainchurtha idirnáisiúnta agus lóistíocht. Cláraithe i Sasana agus sa Bhreatain Bheag. Uimh. 08234917.",
+  footShip:"Seol", footQuote:"Faigh meastachán", footTrack:"Rian seoladh", footPickup:"Sceideal bailithe", footPoints:"Aimsigh PAKKT Points", footCustoms:"Treoir custam",
+  footOpenAcct:"Oscail cuntas", footApi:"Doiciméadú API", footEcom:"Comhtháthuithe ríomhthráchtála", footFulfilment:"Seirbhísí comhlíonta", footCases:"Cás-staidéir",
+  footCompany:"Comhlacht", footAbout:"Fúinn", footPress:"Preas", footInvestors:"Caidreamh le hinfheisteoirí",
+  footPrivacy:"Polasaí príobháideachta", footCookies:"Socruithe fianán", footTerms:"Téarmaí agus coinníollacha", footSlavery:"Ráiteas ar sclábhaíocht nua-aimseartha", footTax:"Straitéis chánach",
+  footCopy:"© 2026 PAKKT Holdings plc. Gach ceart ar cosaint."
+},
+ar: {
+  needHelp:"هل تحتاج مساعدة؟", navServices:"الخدمات", navNetwork:"الشبكة", navBusiness:"للأعمال", navSustainability:"الاستدامة", navCareers:"الوظائف",
+  myAccount:"حسابي", track:"تتبع", heroBadge:"الآن في 192 دولة — التوصيل في نفس اليوم في 45 مدينة",
+  heroLine1:"طردك.", heroLine2:"في أي مكان على وجه الأرض.", heroLine3:"بسرعة لا تُصدّق.",
+  heroSub:"توصيل دولي سريع مع تتبع فوري، تخليص جمركي، ووعد تسليم نلتزم به فعلاً.",
+  getQuote:"احصل على عرض سعر", ourServices:"خدماتنا", trackTitle:"تتبع شحنتك",
+  trackSub:"أدخل حتى 10 أرقام تتبع، واحد في كل سطر.", trackPlaceholder:"مثال: PKT-4829-1057-3842\nPKT-9201-4478-2910",
+  trackBtn:"تتبع الشحنة", sysOp:"جميع الأنظمة تعمل", lastUpdated:"آخر تحديث منذ دقيقتين",
+  stat1Num:"2.1 مليون", stat1Label:"طرد يُسلّم يومياً", stat2Num:"192", stat2Label:"دولة ومنطقة",
+  stat3Num:"99.6%", stat3Label:"معدل التسليم في الوقت المحدد", stat4Num:"48 ألف", stat4Label:"عضو فريق حول العالم",
+  svcHeading:"اشحن على طريقتك", svcSub:"من المستندات إلى الشحن — خيارات توصيل مؤقتة مع رؤية كاملة عند كل نقطة تفتيش.",
+  svcExpressTitle:"PAKKT السريع", svcFastest:"الأسرع", svcExpressDesc:"توصيل دولي من الباب إلى الباب. محدد الوقت، مخلّص جمركياً، مع ضمان استرداد المال.",
+  svcExpress1:"1–3 أيام عمل", svcExpress2:"حتى 70 كجم", svcExpress3:"تتبع كامل", learnMore:"اعرف المزيد",
+  svcEconTitle:"PAKKT الاقتصادي", svcEconDesc:"شحن دولي اقتصادي للشحنات الأقل إلحاحاً. نفس الموثوقية، أرفق بالميزانية.",
+  svcEcon1:"4–8 أيام عمل", svcEcon2:"حتى 300 كجم", svcEcon3:"تتبع نقاط التفتيش",
+  svcFreightTitle:"PAKKT الشحن", svcFreightDesc:"حلول شحن بحري وجوي وبري للبضائع المنصّبة. FCL وLCL ولوجستيات المشاريع.",
+  svcFreight1:"جوي / بحري / بري", svcFreight2:"بدون حد للوزن", svcFreight3:"وساطة جمركية",
+  svcSameDayTitle:"نفس اليوم", svc45Cities:"45 مدينة", svcSameDayDesc:"استلام وتوصيل في المنطقة الحضرية خلال ساعات. تتبع المندوب بالوقت الفعلي.",
+  svcSameDay1:"2–6 ساعات", svcSameDay2:"حتى 30 كجم", svcSameDay3:"GPS مباشر",
+  svcSupplyTitle:"سلسلة التوريد", svcSupplyDesc:"مراكز تنفيذ الطلبات وإدارة المخزون ومعالجة المرتجعات. تكامل مع التجارة الإلكترونية عبر API.",
+  svcSupply1:"68 مركز تنفيذ", svcSupply2:"REST API", svcSupply3:"بوابة المرتجعات",
+  svcMedTitle:"طبي وحساس", svcMedDesc:"لوجستيات بدرجة حرارة مضبوطة للأدوية والتشخيص والمواد القابلة للتلف. متوافق مع GDP.",
+  svcMed1:"2–8 °C / 15–25 °C", svcMed2:"شهادة GDP", svcMed3:"سلسلة الحفظ",
+  howLabel:"كيف يعمل", howHeading:"اشحن في ثلاث خطوات",
+  step1Title:"احجز عبر الإنترنت", step1Desc:"أدخل عناوين الاستلام والتسليم وأبعاد الطرد واختر السرعة. سعر فوري — بدون رسوم خفية.",
+  step2Title:"نستلم نحن", step2Desc:"مندوبنا يستلم من بابك — أو أودع في أكثر من 12,000 نقطة PAKKT في أوروبا وآسيا والمحيط الهادئ.",
+  step3Title:"تم التسليم", step3Desc:"تحديثات فورية عند كل نقطة مسح. إثبات تسليم بالصور. يمكن للمستلم إعادة التوجيه أثناء النقل.",
+  netLabel:"الشبكة العالمية", netHeading:"بُنيت للمسافات الطويلة",
+  netDesc:"14 مركز طيران، أكثر من 620 مستودعاً أرضياً، ومنصة جمركية تعالج الإعلانات في أقل من 90 ثانية.",
+  netStat1:"بوابات الطيران", netStat2:"المستودعات والمراكز", netStat3:"نقاط PAKKT", netStat4:"متوسط التخليص الجمركي",
+  bizLabel:"للأعمال", bizHeading:"شحن بالحجم الذي يتطلبه عملك",
+  bizDesc:"إدارة حساب مخصصة، أسعار حسب الحجم، تخليص جمركي مسبق، وAPI للمطورين يُدمج في فترة بعد الظهر.",
+  bizFeat1Title:"أسعار تفاوضية", bizFeat1Desc:"تسعير على أساس الحجم مع مراجعات ربع سنوية وبدون التزام أدنى.",
+  bizFeat2Title:"REST وwebhook API", bizFeat2Desc:"توليد الملصقات، حساب الأسعار، أحداث التتبع — كل شيء برمجياً.",
+  bizFeat3Title:"صفحة تتبع بعلامتك التجارية", bizFeat3Desc:"شعارك، نطاقك، ألوانك. كل نقطة اتصال تسليم تبدو كأنها لك.",
+  bizFeat4Title:"الجمارك والامتثال", bizFeat4Desc:"تخليص مسبق، تصنيف رموز HS، تقدير الرسوم ومستندات تجارية إلكترونية.",
+  bizCta:"افتح حساب أعمال",
+  susLabel:"الاستدامة", susHeading:"نحو الصفر",
+  susDesc:"نحن نكهرب أساطيل الميل الأخير، ونستثمر في وقود الطيران المستدام، ونعوّض ما لا نستطيع القضاء عليه بعد.",
+  susStat1:"أسطول الميل الأخير<br>مكهرب", susStat2:"صافي صفر<br>السنة المستهدفة", susStat3:"تعويض الكربون في<br>كل شحنة Express",
+  ctaHeading:"عرض سعر فوري", ctaDesc:"بدون تسجيل. أدخل مسارك وتفاصيل الطرد — سنعرض جميع الخدمات المتاحة بأسعار مباشرة.",
+  ctaFrom:"من (مدينة أو رمز بريدي)", ctaTo:"إلى (مدينة أو رمز بريدي)", ctaBtn:"عرض الأسعار",
+  footerAbout:"توصيل دولي سريع ولوجستيات. مسجلة في إنجلترا وويلز. رقم 08234917.",
+  footShip:"اشحن", footQuote:"احصل على عرض سعر", footTrack:"تتبع الشحنة", footPickup:"جدولة الاستلام", footPoints:"ابحث عن نقاط PAKKT", footCustoms:"دليل الجمارك",
+  footOpenAcct:"افتح حساباً", footApi:"وثائق API", footEcom:"تكاملات التجارة الإلكترونية", footFulfilment:"خدمات التنفيذ", footCases:"دراسات حالة",
+  footCompany:"الشركة", footAbout:"عن الشركة", footPress:"الصحافة", footInvestors:"علاقات المستثمرين",
+  footPrivacy:"سياسة الخصوصية", footCookies:"إعدادات ملفات تعريف الارتباط", footTerms:"الشروط والأحكام", footSlavery:"بيان العبودية الحديثة", footTax:"الاستراتيجية الضريبية",
+  footCopy:"© 2026 PAKKT Holdings plc. جميع الحقوق محفوظة."
+},
+il: {
+  needHelp:"?צריכים עזרה", navServices:"שירותים", navNetwork:"רשת", navBusiness:"עסקי", navSustainability:"קיימות", navCareers:"קריירה",
+  myAccount:"החשבון שלי", track:"מעקב", heroBadge:"כעת ב-192 מדינות — משלוח באותו יום ב-45 ערים",
+  heroLine1:".החבילה שלך", heroLine2:".בכל מקום על פני כדור הארץ", heroLine3:".מהיר בצורה בלתי ניתנת להאמין",
+  heroSub:"משלוח אקספרס בינלאומי עם מעקב בזמן אמת, שחרור מכס, והבטחת משלוח שאנחנו באמת מקיימים.",
+  getQuote:"קבלו הצעת מחיר", ourServices:"השירותים שלנו", trackTitle:"עקוב אחרי המשלוח שלך",
+  trackSub:"הכנס עד 10 מספרי מעקב, אחד בכל שורה.", trackPlaceholder:"לדוגמה PKT-4829-1057-3842\nPKT-9201-4478-2910",
+  trackBtn:"עקוב אחרי משלוח", sysOp:"כל המערכות פועלות", lastUpdated:"עודכן לאחרונה לפני 2 דקות",
+  stat1Num:"2.1M", stat1Label:"חבילות נמסרות ביום", stat2Num:"192", stat2Label:"מדינות וטריטוריות",
+  stat3Num:"99.6%", stat3Label:"שיעור משלוח בזמן", stat4Num:"48K", stat4Label:"חברי צוות ברחבי העולם",
+  svcHeading:"שלח בדרך שלך", svcSub:"ממסמכים ועד מטען — אפשרויות משלוח מתוזמנות עם נראות מלאה בכל נקודת ביקורת.",
+  svcExpressTitle:"PAKKT אקספרס", svcFastest:"הכי מהיר", svcExpressDesc:"משלוח בינלאומי מדלת לדלת. מוגדר בזמן, משוחרר מכס, עם אחריות להחזר כספי.",
+  svcExpress1:"1–3 ימי עסקים", svcExpress2:"עד 70 ק״ג", svcExpress3:"מעקב מלא", learnMore:"למידע נוסף",
+  svcEconTitle:"PAKKT אקונומי", svcEconDesc:"משלוח בינלאומי חסכוני למשלוחים פחות דחופים. אותה אמינות, עדין יותר לתקציב.",
+  svcEcon1:"4–8 ימי עסקים", svcEcon2:"עד 300 ק״ג", svcEcon3:"מעקב בנקודות ביקורת",
+  svcFreightTitle:"PAKKT מטען", svcFreightDesc:"פתרונות מטען ימי, אווירי ויבשתי למשטחים. FCL, LCL, לוגיסטיקת פרויקטים.",
+  svcFreight1:"אוויר / ים / יבשה", svcFreight2:"ללא הגבלת משקל", svcFreight3:"תיווך מכס",
+  svcSameDayTitle:"באותו יום", svc45Cities:"45 ערים", svcSameDayDesc:"איסוף ומסירה באזור המטרופולין תוך שעות. מעקב שליח בזמן אמת.",
+  svcSameDay1:"2–6 שעות", svcSameDay2:"עד 30 ק״ג", svcSameDay3:"GPS חי",
+  svcSupplyTitle:"שרשרת אספקה", svcSupplyDesc:"מרכזי מילוי הזמנות, ניהול מלאי ועיבוד החזרות. אינטגרציה עם מסחר אלקטרוני דרך API.",
+  svcSupply1:"68 מרכזי מילוי", svcSupply2:"REST API", svcSupply3:"פורטל החזרות",
+  svcMedTitle:"רפואי ורגיש", svcMedDesc:"לוגיסטיקה בטמפרטורה מבוקרת לתרופות, אבחון ומוצרים מתכלים. תואם GDP.",
+  svcMed1:"2–8°C / 15–25°C", svcMed2:"מוסמך GDP", svcMed3:"שרשרת משמורת",
+  howLabel:"איך זה עובד", howHeading:"שלח בשלושה צעדים",
+  step1Title:"הזמן אונליין", step1Desc:"הכנס כתובות איסוף ומסירה, מידות החבילה ובחר מהירות. מחיר מיידי — ללא עמלות נסתרות.",
+  step2Title:"אנחנו אוספים", step2Desc:"השליח שלנו אוסף מהדלת שלך — או השאר ביותר מ-12,000 נקודות PAKKT באירופה ואסיה-פסיפיק.",
+  step3Title:"נמסר", step3Desc:"עדכונים בזמן אמת בכל נקודת סריקה. הוכחת מסירה בתמונה. הנמען יכול להפנות מחדש בדרך.",
+  netLabel:"רשת גלובלית", netHeading:"נבנתה לטווח הארוך",
+  netDesc:"14 מרכזי תעופה, 620+ מחסנים יבשתיים, ופלטפורמת מכס שמעבדת הצהרות תוך פחות מ-90 שניות.",
+  netStat1:"שערי תעופה", netStat2:"מחסנים ומרכזים", netStat3:"נקודות PAKKT", netStat4:"שחרור מכס ממוצע",
+  bizLabel:"לעסקים", bizHeading:"משלוח בקנה המידה שהעסק שלך דורש",
+  bizDesc:"ניהול חשבון ייעודי, תמחור לפי נפח, שחרור מכס מוקדם ו-API למפתחים שמשתלב תוך אחר הצהריים.",
+  bizFeat1Title:"תעריפים מוסכמים", bizFeat1Desc:"תמחור מבוסס נפח עם סקירות רבעוניות וללא התחייבות מינימלית.",
+  bizFeat2Title:"REST ו-webhook API", bizFeat2Desc:"יצירת תוויות, חישוב תעריפים, אירועי מעקב — הכל פרוגרמטי.",
+  bizFeat3Title:"דף מעקב ממותג", bizFeat3Desc:"הלוגו שלך, הדומיין שלך, הצבעים שלך. כל נקודת מגע במשלוח מרגישה שלך.",
+  bizFeat4Title:"מכס ותאימות", bizFeat4Desc:"שחרור מוקדם, סיווג קודי HS, אומדן מכס ומסמכי מסחר אלקטרוניים.",
+  bizCta:"פתח חשבון עסקי",
+  susLabel:"קיימות", susHeading:"לקראת אפס פליטות",
+  susDesc:"אנחנו מחשמלים את ציי המייל האחרון, משקיעים בדלק תעופה בר-קיימא ומפצים על מה שעדיין לא ניתן לבטל.",
+  susStat1:"צי מייל אחרון<br>חשמלי", susStat2:"אפס נטו<br>שנת יעד", susStat3:"פיצוי פחמן על<br>כל משלוח Express",
+  ctaHeading:"הצעת מחיר מיידית", ctaDesc:"ללא הרשמה. הכנס את המסלול ופרטי החבילה — נציג את כל השירותים הזמינים עם מחירים חיים.",
+  ctaFrom:"מ (עיר או מיקוד)", ctaTo:"אל (עיר או מיקוד)", ctaBtn:"הצג מחירים",
+  footerAbout:"משלוח אקספרס בינלאומי ולוגיסטיקה. רשומה באנגליה ובוויילס. מס׳ 08234917.",
+  footShip:"שלח", footQuote:"קבל הצעת מחיר", footTrack:"עקוב אחרי משלוח", footPickup:"תזמן איסוף", footPoints:"מצא נקודות PAKKT", footCustoms:"מדריך מכס",
+  footOpenAcct:"פתח חשבון", footApi:"תיעוד API", footEcom:"אינטגרציות מסחר אלקטרוני", footFulfilment:"שירותי מילוי", footCases:"מקרי בוחן",
+  footCompany:"חברה", footAbout:"אודותינו", footPress:"עיתונות", footInvestors:"יחסי משקיעים",
+  footPrivacy:"מדיניות פרטיות", footCookies:"הגדרות עוגיות", footTerms:"תנאי שימוש", footSlavery:"הצהרת עבדות מודרנית", footTax:"אסטרטגיית מס",
+  footCopy:"© 2026 PAKKT Holdings plc. כל הזכויות שמורות."
+}
+};
+
+const LANGS = {en:'English',de:'Deutsch',es:'Español',fr:'Français',it:'Italiano',nl:'Nederlands',dk:'Dansk',il:'עברית',si:'Slovenščina',ie:'Gaeilge',cs:'Čeština',ro:'Română',pl:'Polski',hu:'Magyar',ar:'العربية'};
+const RTL = ['ar','il'];
+let currentLang = 'en';
+
+function detectLang() {
+  const langs = navigator.languages || [navigator.language || 'en'];
+  for (const l of langs) {
+    const code = l.toLowerCase().split('-')[0];
+    // Map standard codes to our keys
+    const map = {da:'dk',he:'il',sl:'si',ga:'ie'};
+    const key = map[code] || code;
+    if (T[key]) return key;
+  }
+  return 'en';
+}
+
+function applyLang(lang) {
+  if (!T[lang]) lang = 'en';
+  currentLang = lang;
+  const t = T[lang];
+  const html = document.documentElement;
+
+  // RTL
+  const isRtl = RTL.includes(lang);
+  html.setAttribute('dir', isRtl ? 'rtl' : 'ltr');
+  html.setAttribute('lang', lang);
+
+  // Text content
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (t[key] !== undefined) {
+      if (t[key].includes('<br>')) el.innerHTML = t[key];
+      else el.textContent = t[key];
+    }
+  });
+
+  // Placeholders
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+    const key = el.getAttribute('data-i18n-placeholder');
+    if (t[key] !== undefined) el.placeholder = t[key];
+  });
+
+  // Title
+  const titleMap = {en:'PAKKT — International Express Delivery',de:'PAKKT — Internationaler Expressversand',fr:'PAKKT — Livraison Express Internationale',es:'PAKKT — Envío Exprés Internacional',it:'PAKKT — Spedizione Espressa Internazionale',nl:'PAKKT — Internationale Expresbezorging',dk:'PAKKT — International Ekspress Levering',pl:'PAKKT — Międzynarodowa Przesyłka Ekspresowa',cs:'PAKKT — Mezinárodní Expresní Doručení',ro:'PAKKT — Livrare Expresă Internațională',hu:'PAKKT — Nemzetközi Expressz Kézbesítés',si:'PAKKT — Mednarodna Ekspresna Dostava',ie:'PAKKT — Seachadadh Sainchurtha Idirnáisiúnta',ar:'PAKKT — توصيل دولي سريع',il:'PAKKT — משלוח אקספרס בינלאומי'};
+  document.title = titleMap[lang] || titleMap.en;
+
+  // Update language label
+  document.getElementById('currentLangLabel').textContent = LANGS[lang];
+
+  // Update dropdown active state
+  document.querySelectorAll('#langMenu a').forEach(a => {
+    a.classList.toggle('active', a.dataset.lang === lang);
+  });
+}
+
+function buildLangMenu() {
+  const menu = document.getElementById('langMenu');
+  menu.innerHTML = '';
+  for (const [code, name] of Object.entries(LANGS)) {
+    const a = document.createElement('a');
+    a.href = '#';
+    a.textContent = name;
+    a.dataset.lang = code;
+    a.onclick = (e) => { e.preventDefault(); applyLang(code); closeLangMenu(); };
+    menu.appendChild(a);
+  }
+}
+
+function toggleLangMenu() {
+  document.getElementById('langMenu').classList.toggle('open');
+}
+function closeLangMenu() {
+  document.getElementById('langMenu').classList.remove('open');
+}
+
+// Close dropdown on outside click
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.lang-dropdown')) closeLangMenu();
+});
+
+// Scroll reveal
+const obs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('shown'); obs.unobserve(e.target); }
+  });
+}, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+
+// Nav scroll effect
+const nav = document.getElementById('mainNav');
+window.addEventListener('scroll', () => {
+  nav.classList.toggle('nav-scrolled', window.scrollY > 20);
+}, { passive: true });
+
+// Init
+buildLangMenu();
+applyLang(detectLang());
+</script>
+
+</body>
+</html>

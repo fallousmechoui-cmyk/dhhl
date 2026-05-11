@@ -1,0 +1,829 @@
+:root {
+  --dhl-yellow: #FFCC00;
+  --dhl-red: #D40511;
+  --dhl-red-dark: #B30410;
+  --dhl-green: #76CE1E;
+  --dhl-black: #000000;
+  --dhl-grey-dark: #333333;
+  --dhl-grey-medium: #666666;
+  --dhl-grey-light: #F2F2F2;
+  --dhl-white: #FFFFFF;
+  /* Updated to use DHL local fonts with fallbacks */
+  --font-heading: 'Delivery Condensed', 'Arial Narrow', Impact, sans-serif;
+  --font-body: 'Delivery', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-body);
+  color: var(--dhl-grey-dark);
+  background-color: var(--dhl-grey-light);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  /* Better rendering on Mac */
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  /* Matches Delivery Condensed Black */
+  text-transform: uppercase;
+  margin-bottom: 0.5rem;
+  letter-spacing: 0.5px;
+}
+
+a {
+  color: var(--dhl-red);
+  text-decoration: none;
+  font-weight: 700;
+  transition: color 0.2s;
+}
+
+a:hover {
+  color: var(--dhl-red-dark);
+  text-decoration: underline;
+}
+
+/* Navbar */
+.navbar {
+  background-color: var(--dhl-yellow);
+  padding: 10px 0;
+  width: 100%;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  position: relative;
+  z-index: 100;
+}
+
+.navbar .container-fluid {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+}
+
+.navbar .topping {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.navbar .topping img {
+  height: 20px;
+  width: auto;
+}
+
+.navbar .topping ul,
+.navbar .bottomin {
+  display: none;
+}
+
+/* Footer Adjustments */
+.fotter {
+  background-color: var(--dhl-white);
+  padding: 40px 0 20px;
+  /* Reduced padding */
+  border-top: 1px solid #E5E5E5;
+}
+
+.fotter ul li {
+  margin-bottom: 8px;
+  /* Tighter list spacing */
+  font-size: 13px;
+  /* Slightly smaller font */
+}
+
+.fotter ul li.power,
+.fotter ul li.active {
+  font-size: 14px;
+  /* Headers smaller */
+  margin-bottom: 12px;
+}
+
+.sous {
+  padding: 15px 0;
+}
+
+.sous ul {
+  gap: 15px;
+}
+
+.sous ul li {
+  font-size: 11px;
+  /* Smaller legal text */
+}
+
+.sous .ss {
+  font-size: 11px;
+}
+
+/* Home Hero */
+.home {
+  background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), var(--hero-bg-url) no-repeat center center;
+  background-size: cover;
+  min-height: 500px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+}
+
+.home .otside {
+  width: 100%;
+  max-width: 1200px;
+}
+
+.home .otside h1 {
+  color: white;
+  font-size: 48px;
+  text-align: center;
+  margin-bottom: 40px;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+/* Mixin transparency for split layouts */
+.lettre.login,
+.lettre.valid,
+.lettre.home-split {
+  background-color: transparent !important;
+  box-shadow: none !important;
+  border-radius: 0;
+}
+
+/* Ensure children carry the card weight */
+.lettre.login .dell,
+.lettre.valid .dell,
+.lettre.home-split .dell,
+.lettre.home-split .tracking-content {
+  background: white;
+  border-radius: 4px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.lettre.home-split .tracking-content {
+  padding: 30px;
+}
+
+/* Tracking Card */
+.lettre {
+  background-color: var(--dhl-white);
+  max-width: 800px;
+  margin: 0 auto;
+  border-radius: 2px;
+  /* Slight radius, almost square */
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  overflow: hidden;
+}
+
+.lettre .titre {
+  padding: 20px 25px;
+  background-color: var(--dhl-white);
+  border-bottom: 1px solid #E6E6E6;
+  /* Subtle border instead of yellow */
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.lettre .titre img {
+  display: none;
+}
+
+.lettre .content-body {
+  padding: 0;
+}
+
+/* Shipment Status Title */
+.lettre .titre {
+  padding: 20px 25px;
+  background-color: var(--dhl-white);
+  /* Restored yellow accent */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Center the title */
+  gap: 15px;
+}
+
+.lettre .titre h3 {
+  margin: 0;
+  color: var(--dhl-red);
+  /* Restored to Red */
+  font-size: 24px;
+  /* Restored size */
+  font-weight: 800;
+  font-family: var(--font-heading);
+  /* Ensure heading font */
+  text-transform: uppercase;
+}
+
+/* Shipment Table - Beautiful Typography */
+.shipment-table-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 16px 30px;
+  /* More breathing room */
+  border-bottom: 1px solid #F0F0F0;
+  align-items: center;
+}
+
+.shipment-table-row:last-child {
+  border-bottom: none;
+}
+
+.shipment-table-row:nth-child(even) {
+  background-color: #FAFAFA;
+  /* Subtle contrast */
+}
+
+.shipment-label {
+  font-weight: 500;
+  color: var(--dhl-grey-medium);
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.shipment-value {
+  font-weight: 800;
+  /* Bold and distinct */
+  color: var(--dhl-black);
+  text-align: right;
+  font-size: 15px;
+}
+
+/* Steps - Bold Progress Bar */
+.steps {
+  display: flex;
+  margin: 0;
+  height: 6px;
+  /* Restored thicker bar */
+  width: 100%;
+}
+
+.steps span {
+  flex: 1;
+  background-color: #E2E2E2;
+  margin-right: 2px;
+}
+
+.steps span.green {
+  background-color: var(--dhl-green);
+}
+
+/* Footer - Balanced Design */
+.fotter {
+  background-color: var(--dhl-white);
+  padding: 40px 0;
+  border-top: 1px solid #E5E5E5;
+}
+
+.fotter ul li {
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: var(--dhl-grey-medium);
+  transition: color 0.2s;
+}
+
+.fotter ul li:hover {
+  color: var(--dhl-red);
+}
+
+.fotter ul li.power,
+.fotter ul li.active {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 16px;
+  /* Clear section headers */
+  color: var(--dhl-black);
+  margin-bottom: 15px;
+  cursor: default;
+}
+
+.sous {
+  background-color: #F2F2F2;
+  padding: 20px 0;
+  border-top: 1px solid #E0E0E0;
+}
+
+.sous ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  justify-content: flex-start;
+  /* Clean left alignment */
+}
+
+.sous ul li {
+  font-size: 12px;
+  color: var(--dhl-grey-medium);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sous ul li:hover {
+  color: var(--dhl-red);
+  text-decoration: underline;
+}
+
+.sous .ss {
+  font-size: 12px;
+  color: var(--dhl-grey-medium);
+  margin-top: 10px;
+}
+
+/* Navbar Logo Sizing - Global Enforce */
+.navbar .topping img {
+  height: 20px !important;
+  width: auto;
+}
+
+/* Important Message Box */
+.important {
+  background-color: #FFF2F2;
+  padding: 25px 30px;
+  border-top: 1px solid #FFE5E5;
+}
+
+.important h5 {
+  color: var(--dhl-red);
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.important h5::before {
+  content: "!";
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  background-color: var(--dhl-red);
+  color: white;
+  border-radius: 50%;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.important p {
+  font-size: 14px;
+  color: var(--dhl-grey-dark);
+  margin-bottom: 20px;
+}
+
+/* DHL Button */
+.btn {
+  display: inline-block;
+  background-color: var(--dhl-red);
+  color: white;
+  font-family: var(--font-heading);
+  font-weight: 800;
+  text-transform: uppercase;
+  padding: 12px 30px;
+  border: none;
+  font-size: 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+  border-radius: 0;
+  /* Square button */
+  letter-spacing: 1px;
+}
+
+.btn a {
+  color: white;
+  text-decoration: none;
+}
+
+.btn:hover {
+  background-color: var(--dhl-red-dark);
+  color: white;
+  text-decoration: none;
+}
+
+/* Footer - Professional Redesign */
+.fotter {
+  background-color: #F8F8F8;
+  /* Light unified grey */
+  padding: 50px 0 30px;
+  border-top: 1px solid #E0E0E0;
+}
+
+.fotter .container-fluid {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.fotter ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.fotter ul li {
+  margin-bottom: 10px;
+  line-height: 1.4;
+}
+
+.fotter ul li.power,
+.fotter ul li.active {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 16px;
+  color: var(--dhl-black);
+  margin-bottom: 18px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.fotter ul li a,
+.fotter ul li:not(.power):not(.active) {
+  font-size: 13px;
+  color: #555;
+  text-decoration: none;
+  transition: all 0.2s ease;
+  font-weight: 400;
+}
+
+.fotter ul li:not(.power):not(.active):hover {
+  color: var(--dhl-red);
+  padding-left: 2px;
+  /* Subtle movement on hover */
+}
+
+/* Sub-footer (Legal/Utility) */
+.sous {
+  background-color: #EFEFEF;
+  /* Slightly darker than main footer */
+  padding: 25px 0;
+  border-top: 1px solid #DDDDDD;
+}
+
+.sous .container-fluid {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.sous ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.sous ul li {
+  font-size: 12px;
+  color: #666;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sous ul li:hover {
+  color: var(--dhl-red);
+}
+
+.sous .ss {
+  font-size: 12px;
+  color: #888;
+  text-align: left;
+}
+
+/* Modern Slick Payment Form */
+.form-grid {
+  display: grid;
+  gap: 15px;
+  /* Tighter gap than standard 20px */
+}
+
+/* Merged Input Group (Stripe-like) */
+.card-input-group {
+  border: 1px solid #CCCCCC;
+  border-radius: 4px;
+  /* Slight radius for the group container */
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.card-input-group .form-control {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 12px 15px;
+  height: auto;
+}
+
+.card-input-group .form-control:focus {
+  background: #fdfdfd;
+  position: relative;
+  z-index: 2;
+  box-shadow: none;
+  /* remove default glow to handle it on group or specific way */
+}
+
+.card-input-group .row-top {
+  border-bottom: 1px solid #E0E0E0;
+  position: relative;
+}
+
+.card-input-group .row-bottom {
+  display: flex;
+}
+
+.card-input-group .col-left {
+  flex: 1;
+  border-right: 1px solid #E0E0E0;
+}
+
+.card-input-group .col-right {
+  flex: 1;
+}
+
+.card-icons {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  gap: 6px;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.card-icons img {
+  height: 22px;
+  width: auto;
+  filter: grayscale(100%);
+  opacity: 0.5;
+  transition: all 0.2s ease;
+}
+
+.card-icons img.active {
+  filter: grayscale(0%);
+  opacity: 1;
+  transform: scale(1.1);
+}
+
+/* Ensure input text doesn't flow under icon */
+.card-input-group .row-top .form-control {
+  padding-right: 70px;
+  /* enough space for two small icons */
+}
+
+/* Floating Label / Compact Label Styling */
+.slick-field {
+  position: relative;
+}
+
+.slick-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #888;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+  display: block;
+}
+
+/* Override errors to be compact */
+.field-error {
+  font-size: 11px;
+  color: var(--dhl-red);
+  margin-top: 2px;
+  display: block;
+  font-weight: 600;
+}
+
+/* Button slickness */
+.botona {
+  margin-top: 10px;
+}
+
+
+.tracking-content {
+  background: white;
+  padding: 0;
+  border-radius: 2px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  overflow: hidden;
+}
+
+.tracking-content .msaws {
+  padding: 0;
+  /* padding handled inside or by children margin */
+}
+
+/* Ensure consistent spacing in home card content */
+.tracking-content .right,
+.tracking-content .important {
+  /* Inherit existing styles but potentially adjust if needed */
+}
+
+/* Billing & Forms Enhancement */
+.dell {
+  background: white;
+  padding: 0;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  /* Match home card shadow */
+}
+
+/* Sidebar/Right Column (.droit) */
+.info .otside .login .droit {
+  background: white;
+  /* Restoration of white background */
+  padding: 25px;
+  /* Proper padding */
+  border-radius: 2px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  /* Consistent shadow */
+  margin-top: 0;
+  /* Align with main content */
+  height: 100%;
+  /* Match height if side-by-side */
+}
+
+/* Specific Billing Form Tweaks */
+.info .otside .login .gauche {
+  background: white;
+  padding: 30px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  /* Consistent shadow with home */
+  margin-bottom: 25px;
+  /* Spacing below */
+  height: auto;
+  /* Allow auto height to fit content */
+}
+
+.gauche h4 {
+  font-size: 20px;
+  border-bottom: 2px solid var(--dhl-yellow);
+  padding-bottom: 10px;
+  margin-bottom: 25px;
+  display: inline-block;
+  font-family: var(--font-heading);
+}
+
+.form-group {
+  margin-bottom: 20px;
+}
+
+label {
+  font-weight: 700;
+  font-size: 13px;
+  margin-bottom: 8px;
+  display: block;
+}
+
+label span {
+  color: var(--dhl-red);
+}
+
+.form-control {
+  border-radius: 0;
+  /* Square inputs */
+  border: 1px solid #CCCCCC;
+  padding: 10px 15px;
+  font-size: 15px;
+  width: 100%;
+  transition: border-color 0.2s;
+}
+
+.form-control:focus {
+  border-color: var(--dhl-red);
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(212, 5, 17, 0.1);
+}
+
+.btn[type="submit"] {
+  width: 100%;
+}
+
+/* Billing/Payment Expiry Layout */
+.calisy {
+  display: flex;
+  gap: 20px;
+}
+
+.calisy .ville {
+  flex: 2;
+}
+
+.calisy .astra {
+  flex: 1;
+}
+
+/* Expiry Input Group */
+.expiry-inputs {
+  display: flex;
+  gap: 10px;
+}
+
+.expiry-field {
+  text-align: center;
+}
+
+/* Verify Modal */
+.modal-overlay {
+  background: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(2px);
+}
+
+.modal-container {
+  border-radius: 0;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+}
+
+.modal-dhl-header {
+  background: var(--dhl-yellow);
+  padding: 15px 30px;
+}
+
+.countdown-timer {
+  color: var(--dhl-red);
+  font-family: var(--font-heading);
+}
+
+.sms-input {
+  letter-spacing: 10px;
+  font-size: 28px;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+
+  /* Fix navbar visibility on mobile */
+  .navbar .topping {
+    display: flex !important;
+  }
+
+  .navbar .topping img {
+    display: block !important;
+    height: 20px !important;
+    width: auto !important;
+  }
+
+  /* Hide other elements correctly */
+  .navbar .bottomin {
+    display: none !important;
+  }
+
+  .navbar .topping ul {
+    display: none !important;
+  }
+
+  .home .otside h1 {
+    font-size: 32px;
+  }
+
+  .calisy {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .calisy .ville,
+  .calisy .astra {
+    width: 100%;
+  }
+}
+
+@media (max-width: 600px) {
+  .lettre {
+    width: 100%;
+    margin: 0;
+  }
+
+  .shipment-table-row {
+    padding: 10px 15px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+  }
+
+  .shipment-value {
+    text-align: left;
+  }
+}
+
+@media (max-width: 480px) {
+
+  .info .otside .login .gauche,
+  .dell {
+    padding: 20px;
+  }
+}
